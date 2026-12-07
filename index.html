@@ -572,7 +572,7 @@ function pickWho(t,src){const m=S.live,ac=document.querySelector('.acts');if(!m|
   const lab=t==='gk_gol'?'Gol en contra':(ACT[t]||{}).l||t;
   const btn=(v,id)=>{const p=pl(id,m);return '<button data-who="'+v+'"><b class="sh'+(p.pos==='Portero'?' gk':'')+'">'+SHIRT+'<i>'+esc(p.num)+'</i></b><span>'+esc(short(p.name))+'</span></button>'};
   const court=m.court.filter(Boolean);let body;
-  if(t==='gk_gol')body='<div class="spg"><button data-who="__rival" class="tx">Gol del rival</button></div><div class="sph" style="margin-top:6px">En propia puerta (PP)</div><div class="spg">'+court.map(id=>btn('c:'+id,id)).join('')+'</div>';
+  if(t==='gk_gol')body='<div class="spg">'+court.map(id=>btn('c:'+id,id)).join('')+'<button data-who="__rival" class="tx">Rival</button></div>';
   else body='<div class="spg">'+court.map(id=>btn('c:'+id,id)).join('')+(t==='gol'?'<button data-who="__ogr" class="tx">PP</button>':'')+'</div>';
   const box=document.createElement('div');box.className='subpop whop';box.innerHTML='<div class="sph">'+esc(lab)+': ¿quién?</div>'+body;ac.appendChild(box);
   // junto al botón pulsado, sin salirse del panel de acciones
