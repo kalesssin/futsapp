@@ -173,9 +173,9 @@ table.rot{table-layout:fixed}table.rotc{font-size:12.5px}table.rotc td,table.rot
 .panel .bench{grid-template-columns:repeat(2,minmax(0,1fr))}
 .court{position:relative;aspect-ratio:2/1;background:var(--court);border-radius:14px;overflow:hidden}
 .court svg{position:absolute;inset:0;width:100%;height:100%}
-.subpop{position:absolute;z-index:4;width:284px;background:#fff;color:#10223a;border-radius:12px;padding:8px;box-shadow:0 8px 24px rgb(0 0 0/.3)}
+.subpop{position:absolute;z-index:4;width:256px;background:#fff;color:#10223a;border-radius:12px;padding:8px;box-shadow:0 8px 24px rgb(0 0 0/.3)}
 .subpop .sph{font-size:12px;font-weight:700;color:#566579;margin:0 2px 6px}
-.subpop .spg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.subpop .spg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.subpop .spg button{font-size:13px;gap:4px;padding:2px 6px 2px 3px}.subpop .spg b.sh{width:28px;height:28px}
 .subpop button{display:flex;align-items:center;gap:6px;min-height:40px;padding:2px 8px 2px 4px;border-radius:8px;background:#f2f5f9;border:1px solid #dfe5ee;color:#10223a;font-weight:600;font-size:14px;text-align:left}
 .subpop button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .subpop b.sh{position:relative;width:32px;height:32px;flex:none;display:grid;place-items:center;font:700 14px 'Barlow Condensed',sans-serif;color:#10223a}
@@ -338,7 +338,7 @@ table.ptab tbody td:nth-child(5),table.ptab thead tr:last-child th:nth-child(5){
 .j5i{width:34px;height:26px;display:block;margin:0 auto}
 .acts .ab.j5 small{font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;opacity:.75}
 .acts .ab.j5.on{background:var(--tq)!important;color:#fff!important;box-shadow:0 0 0 3px #fff inset}
-.acts .ab.gk_gol{background:var(--or);color:#fff}
+.acts .ab.gk_gol{background:var(--or);color:#fff}.acts .whop{position:absolute;z-index:6;color:#10223a}.subpop .spg button.tx{justify-content:center;font-size:13px;line-height:1.15;white-space:normal}.subpop .spg button.tx:first-child:last-child{grid-column:span 1}
 .acts .ab:not(.gol):not(.ama):not(.roja):not(.gk_gol){background:#fff;color:#10223a}
 .acts .ab:disabled{opacity:.35}
 .ah{display:flex;gap:8px;align-items:center;min-height:38px;font-weight:600;overflow:hidden;white-space:nowrap}
@@ -514,6 +514,7 @@ setInterval(()=>{
 },200);
 function updClock(m){
   const c=$('#clk');if(c){c.textContent=fmt(m.len*60000-m.el)}
+  const p2=$('#per2');if(p2)p2.disabled=m.el<m.len*60000;// pasar a la 2.ª parte solo con el reloj a 00:00
   document.querySelectorAll('[data-min]').forEach(x=>{x.textContent='Total '+fmt(m.ms[x.dataset.min]||0)});
   document.querySelectorAll('[data-j5t]').forEach(x=>{x.textContent=fmt(((m.j5||{}).ms||{})[x.dataset.j5t]||0)});
   document.querySelectorAll('[data-ar]').forEach(x=>{x.className='ar '+rotB((m.st||{})[x.dataset.ar]||0)});
@@ -566,6 +567,21 @@ function editEv(id){const m=S.live;const e=m&&m.ev.find(x=>x.id===id);if(!e)retu
 function overlay(html,bind){$('#toast').hidden=true;const o=$('#ov');o.onclick=null;o.innerHTML='<div class="dlg" role="dialog" aria-modal="true">'+html+'</div>';o.hidden=false;bind(o)}
 function closeOv(){$('#ov').hidden=true;$('#ov').innerHTML=''}
 /* ===== Acciones durante el partido ===== */
+// Ventana «¿quién?»: tras pulsar una acción, se elige quién la hizo (cubre el panel de acciones; tocar fuera o ✕ cancela)
+function pickWho(t,src){const m=S.live,ac=document.querySelector('.acts');if(!m||!ac)return;document.querySelectorAll('.whop').forEach(x=>x.remove());
+  const lab=t==='gk_gol'?'Gol en contra':(ACT[t]||{}).l||t;
+  const btn=(v,id)=>{const p=pl(id,m);return '<button data-who="'+v+'"><b class="sh'+(p.pos==='Portero'?' gk':'')+'">'+SHIRT+'<i>'+esc(p.num)+'</i></b><span>'+esc(short(p.name))+'</span></button>'};
+  const court=m.court.filter(Boolean);let body;
+  if(t==='gk_gol')body='<div class="spg"><button data-who="__rival" class="tx">Gol del rival</button></div><div class="sph" style="margin-top:6px">En propia puerta (PP)</div><div class="spg">'+court.map(id=>btn('c:'+id,id)).join('')+'</div>';
+  else body='<div class="spg">'+court.map(id=>btn('c:'+id,id)).join('')+(t==='gol'?'<button data-who="__ogr" class="tx">PP</button>':'')+'</div>';
+  const box=document.createElement('div');box.className='subpop whop';box.innerHTML='<div class="sph">'+esc(lab)+': ¿quién?</div>'+body;ac.appendChild(box);
+  // junto al botón pulsado, sin salirse del panel de acciones
+  const A=ac.getBoundingClientRect(),B=src?src.getBoundingClientRect():A,W=box.offsetWidth,Hh=box.offsetHeight;
+  let x=B.left+B.width/2-A.left-W/2,y=B.bottom-A.top+6;x=Math.max(4,Math.min(A.width-W-4,x));if(y+Hh>A.height-4)y=B.top-A.top-Hh-6;y=Math.max(4,Math.min(A.height-Hh-4,y));
+  box.style.left=x+'px';box.style.top=y+'px';
+  box.querySelectorAll('[data-who]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const v=b.dataset.who;box.remove();sel=pend=selS=null;
+    if(v==='__ogr'){act('gol');return}if(v==='__rival'){act('gk_gol');return}sel=v.slice(2);act(t)})}
+document.addEventListener('click',e=>{const w=document.querySelector('.whop');if(w&&!e.target.closest('.whop,[data-act]'))w.remove()});
 function act(t,x){
   if(selS&&(t==='ama'||t==='roja')&&S.live){const m=S.live,id=selS;
     if(!x){overlay('<h2>¿Acumula?</h2><div class="grp"><button class="primary" id="cf1">Sí</button><button id="cf0">No</button></div>',
@@ -579,7 +595,7 @@ function act(t,x){
   if((t==='ama'||t==='roja')&&!x){const pp=pl(p,m);
     overlay('<h2>¿Acumula?</h2><div class="grp"><button class="primary" id="cf1">Sí</button><button id="cf0">No</button></div>',
       o=>{o.querySelector('#cf1').onclick=()=>{closeOv();act(t,{f:1})};o.querySelector('#cf0').onclick=()=>{closeOv();act(t,{f:0})};o.onclick=ev=>{if(ev.target===o){closeOv();sel=null;pend=null;render()}}});return}
-  if(t==='gk_gol'){const og=sel&&m.court.includes(sel)&&sel!==m.court[0]?sel:null;const e=addEv(m,'gol_rival',p,og?{og}:{});sel=null;pend=null;save();render();
+  if(t==='gk_gol'){const og=sel&&m.court.includes(sel)?sel:null;const e=addEv(m,'gol_rival',p,og?{og}:{});sel=null;pend=null;save();render();
     // con un jugador propio seleccionado, el gol en contra es en propia puerta (sin zona); si no, gol del rival y se pide la zona
     if(og){toast(label(e,m),true);return}toast('Gol en contra · quinteto en pista guardado',true);askZone(e,true,()=>{});return}
   const onC=m.court.includes(p),e=addEv(m,t,p,x&&x.f?{f:1}:{});let msg=label(e,m);
@@ -625,8 +641,8 @@ function subPop(m){
   const b=m.squad.filter(id=>!m.court.includes(id)&&!expelled(m,id));
   b.sort((u,v)=>(isGK(v,m)===gkSlot)-(isGK(u,m)===gkSlot));
   if(!b.length)return '';
-  const pos=y>30&&y<70?(x<30?'left:calc('+x+'% + 46px)':'left:calc('+x+'% - 330px)')+';top:'+y+'%;transform:translateY(-50%)'
-    :'left:clamp(8px,calc('+x+'% - 142px),calc(50% - 292px));'+(y<50?'top:calc('+y+'% + 56px)':'bottom:calc('+(100-y)+'% + 56px)');
+  const pos=y>30&&y<70?(x<30?'left:calc('+x+'% + 46px)':'left:calc('+x+'% - 302px)')+';top:'+y+'%;transform:translateY(-50%)'
+    :'left:clamp(8px,calc('+x+'% - 128px),calc(50% - 264px));'+(y<50?'top:calc('+y+'% + 56px)':'bottom:calc('+(100-y)+'% + 56px)');
   return '<div class="subpop" style="'+pos+'"><div class="sph">Cambio: entra por '+esc(short(pl(sel,m).name))+'</div><div class="spg">'+b.map(id=>{const p=pl(id,m);return '<button data-sp="'+esc(id)+'"><b class="sh'+(p.pos==='Portero'?' gk':'')+'">'+SHIRT+'<i>'+esc(p.num)+'</i></b><span>'+esc(short(p.name))+'</span></button>'}).join('')+'</div></div>'}
 // Tocar fuera de botones quita la selección: la ventana de cambio, o el jugador de banquillo o del cuerpo técnico elegido
 document.addEventListener('click',e=>{if(S.view!=='partido'||!(pend||selS)||e.target.closest('button,input,select,#ov,#toast,.zones'))return;pend=null;selS=null;render()});
@@ -921,9 +937,19 @@ function navOk(p){const has=id=>S.history.some(m=>m.id===id);
   return !(p.view==='resumen'&&p.sum&&!has(p.sum))&&!(p.view==='partido'&&p.viewing&&!has(p.viewing))&&!(p.view==='jugador'&&!S.roster.some(x=>x.id===p.pid)&&!S.history.some(m=>m.squad.includes(p.pid)))}
 function navBack(){let p;while((p=navSt.pop())&&(!navOk(p)||navKey(p)===navKey({view:S.view,sum:S.sum,viewing:S.viewing,pid:S.pid})));if(!p){navTrack();return}
   S.view=p.view;S.sum=p.sum;S.viewing=p.viewing;S.pid=p.pid;S.pfm=p.pfm;S.cmp=p.cmp;navBackGo=true;$('#toast').hidden=true;confirmDel=null;sel=pend=null;save();render();scrollTo(0,p.y||0)}
+// La ventana de cambio no debe tapar el panel de acciones: si lo pisa, se coloca entre el jugador y el panel (más estrecha o en una columna si hace falta)
+function fixSubpop(){const p=document.querySelector('.subpop'),ac=document.querySelector('.acts'),ct=p&&p.closest('.court');if(!p||!ac||!ct)return;
+  const pr=p.getBoundingClientRect(),ar=ac.getBoundingClientRect();if(pr.right<=ar.left-6||pr.left>=ar.right||pr.bottom<=ar.top||pr.top>=ar.bottom)return;
+  const tk=document.querySelector('.tok.sel')||document.querySelector('.tok.on'),cr=ct.getBoundingClientRect(),tr=tk?tk.getBoundingClientRect():{left:pr.left,right:pr.left};
+  let lo=Math.max(cr.left+8,tr.right+8),room=ar.left-8-lo;
+  if(room<256&&tr.left-8-(cr.left+8)>room){lo=cr.left+8;room=tr.left-8-lo}// más sitio a la izquierda del jugador
+  const w=256;// siempre en dos columnas, como con los demás jugadores; si falta sitio, algo más compacta
+  p.style.left=(Math.min(lo,ar.left-8-w)-cr.left)+'px';p.style.right='auto';
+  const h=p.getBoundingClientRect().height,tc=tk?(tr.top+tr.bottom)/2:pr.top+pr.height/2;p.style.transform='none';p.style.bottom='auto';
+  p.style.top=Math.max(4,Math.min(cr.height-h-4,tc-cr.top-h/2))+'px'}
 function topH(){const t=document.querySelector('.top');if(t)document.documentElement.style.setProperty('--toph',t.offsetHeight+'px')}
 addEventListener('resize',topH);
-function render(){navTrack();applyTheme();teamChip();topH();renderView();applyTop3();fitLog();fold();toc();stick()}
+function render(){navTrack();applyTheme();teamChip();topH();renderView();applyTop3();fitLog();fold();toc();stick();fixSubpop()}
 // Modo claro / oscuro: el botón junto a las pestañas alterna entre los dos; la elección se recuerda (por defecto, el del sistema)
 function applyTheme(){const dk=S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches,b=$('#theme');document.documentElement.dataset.theme=dk?'dark':'light';
   if(b){b.innerHTML=dk?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';b.title=b.ariaLabel=dk?'Cambiar a modo claro':'Cambiar a modo oscuro'}}
@@ -1016,14 +1042,14 @@ function vLive(a,m,ro){
   const tmUsed=t=>m.ev.some(e=>e.t===t&&e.per===m.period);
   const tmBtn=t=>'<button class="tmb'+(tmUsed(t)?' used':'')+'" data-tm="'+t+'" aria-pressed="'+tmUsed(t)+'" title="Tiempo muerto de la '+m.period+'.ª parte" aria-label="Tiempo muerto '+(t==='tm'?'nuestro':'del rival')+(tmUsed(t)?' (usado)':' (disponible)')+'">'+'<svg class="tmi" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="11" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 3.5h6M16 3.5v3.5M24.5 8.5l2-2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M13 13.5v9M19 13.5v9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'+(tmUsed(t)?'<i class="tmx"></i>':'')+'</button>';
   const sp=sel?pl(sel,m):pend?pl(pend,m):null,stf=staffOf(m),ss=selS&&stf[selS];
-  const acts='<div class="acts"><div class="ah">'+(ss?'<span>'+esc(ss.name)+' · '+esc(ss.role)+'</span>':sp?'<b>'+esc(sp.num)+'</b><span>'+esc(sp.name)+(sel?'':' · banquillo')+'</span>':'<span>Toca un jugador para anotar</span>')+'</div>'+
-    ['Ataque','Defensa','Disciplina','Portero'].filter(g=>!(g==='Defensa'&&lvl(m)==='basico')).map(g=>{const gh='<div><div class="gl">'+g+'</div><div class="grp">'+Object.entries(ACT).filter(([k,v])=>v.g===g&&(lvl(m)!=='basico'||BASIC.includes(k))).map(([k,v])=>'<button class="ab '+k+'" data-act="'+k+'"'+((g==='Portero'?!!m.court[0]:!!sel)||(k==='gol'&&!pend&&!ss)||((pend||ss)&&(k==='ama'||k==='roja'))?'':' disabled')+'>'+(ICON[k]||esc(v.l))+'</button>').join('')+'</div></div>';
+  const acts='<div class="acts"><div class="ah">'+(ss?'<span>'+esc(ss.name)+' · '+esc(ss.role)+' · toca la tarjeta</span>':pend?'<b>'+esc(sp.num)+'</b><span>'+esc(sp.name)+' · banquillo · toca la tarjeta</span>':'<span>Toca una acción y elige quién la hizo</span>')+'</div>'+
+    ['Ataque','Defensa','Disciplina','Portero'].filter(g=>!(g==='Defensa'&&lvl(m)==='basico')).map(g=>{const gh='<div><div class="gl">'+g+'</div><div class="grp">'+Object.entries(ACT).filter(([k,v])=>v.g===g&&(lvl(m)!=='basico'||BASIC.includes(k))).map(([k,v])=>'<button class="ab '+k+'" data-act="'+k+'"'+(g==='Portero'&&!m.court[0]?' disabled':'')+'>'+(ICON[k]||esc(v.l))+'</button>').join('')+'</div></div>';
       if(g!=='Defensa')return gh;const j=m.j5||{};
       return '<div class="duo">'+gh+'<div><div class="gl">Juego de 5</div><div class="grp">'+[['at',SWI],['df',SHI]].map(([k,l])=>'<button class="ab j5'+(j.mode===k?' on':'')+'" data-j5="'+k+'" aria-pressed="'+(j.mode===k)+'">'+l+'<small data-j5t="'+k+'">'+fmt(((j.ms||{})[k])||0)+'</small></button>').join('')+'</div></div></div>'}).join('')+'</div>';
   a.innerHTML=(ro?'<div class="viewbar"><span><b>Partido terminado</b> · '+esc(new Date(m.date).toLocaleDateString('es-ES',{day:'numeric',month:'long'}))+' · '+esc(m.team)+' '+cnt(m,'gol')+'–'+cnt(m,'gol_rival')+' '+esc(m.rival)+'</span><span class="row"><button id="vSum">Ver resumen</button><button class="primary" id="vBack">'+(S.live?'Volver al partido en juego':'Volver')+'</button></span></div>':'')+(m.demo&&!ro?'<p class="muted" style="margin:0 0 8px">Partido de ejemplo con datos inventados. Pruébalo y luego pulsa «Terminar partido» o «Descartar» para empezar uno real.</p>':'')+
   '<section class="board'+(lvl(m)==='basico'?' bas':'')+'"><div class="side"><div class="tb l"><div class="tn">'+esc(m.team)+'</div><div class="lo">'+tmBtn('tm')+(lvl(m)==='basico'?'<button class="fb" id="falU" aria-label="Falta nuestra">'+FCI+'</button>':'')+'</div></div>'+sc(us,fu)+tally(m)+'</div>'+
   '<div class="clock"><div class="ctop">'+(penBadge(m,'us')||'<span></span>')+'<button id="clk" class="t'+(m.el>=L?' end':'')+'" aria-label="Cambiar el tiempo" title="Toca para cambiar el tiempo">'+fmt(L-m.el)+'</button>'+(penBadge(m,'them')||'<span></span>')+'</div><span style="font-size:13px">'+m.period+'.ª parte</span><div class="row"><button class="adj" data-adj="1" aria-label="Sumar 1 segundo">+1 s</button><button class="go'+(m.running?' run':'')+'" id="play">'+(m.running?'Pausar':'Iniciar')+'</button><button class="adj" data-adj="-1" aria-label="Restar 1 segundo">−1 s</button></div>'+
-  (m.period===1?'<button id="per2" class="per2">Pasar a 2.ª parte</button>':'')+'</div>'+
+  (m.period===1?'<button id="per2" class="per2"'+(m.el<m.len*60000?' disabled':'')+' title="Se activa cuando el reloj llega a 00:00">Pasar a 2.ª parte</button>':'')+'</div>'+
   '<div class="side r"><span></span>'+sc(th,fr)+'<div class="tb r"><div class="tn">'+esc(m.rival)+'</div><div class="rbtns">'+tmBtn('tm_rival')+'<button class="rf" id="falR" aria-label="Falta del rival">'+FRI+'</button><button class="ry" id="amaR" aria-label="Amarilla al rival">'+YC+'</button><button class="rx" id="rojR" aria-label="Roja al rival">'+RC+'</button></div></div></div></section>'+
   '<div class="live"><section><div class="row" style="margin-bottom:8px" role="group" aria-label="Sistema">'+Object.entries(FORMS).map(([k,f])=>'<button class="fm'+((m.form||'rombo')===k?' primary':'')+'" data-form="'+k+'" aria-pressed="'+((m.form||'rombo')===k)+'">'+f.l+'</button>').join('')+'<span class="muted" style="margin-left:auto;align-self:center">Detalle: <b>'+NIVELES.find(x=>x[0]===lvl(m))[1]+'</b></span></div><div class="pitch"><div class="court">'+COURT_SVG+''+
   FORMS[m.form||'rombo'].p.map(([x,y],i)=>{const id=m.court[i];const st='left:'+x+'%;top:'+y+'%';
@@ -1050,7 +1076,11 @@ function vLive(a,m,ro){
       render()};
     b.addEventListener('pointermove',mv);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up)})});
   a.querySelectorAll('.tok').forEach(b=>b.onclick=()=>{if(Date.now()<dragUntil)return;const i=+b.dataset.slot;if(pend){swap(i,pend);return}const id=m.court[i];if(!id){toast('Elige en el banquillo quién entra a este hueco');return}sel=sel===id?null:id;selS=null;render()});
-  a.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+  a.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const t=b.dataset.act;
+    // tarjeta a alguien del banquillo o del cuerpo técnico: se elige primero la persona y luego la tarjeta
+    if((t==='ama'||t==='roja')&&(pend||selS)){sel=null;act(t);return}
+    if(t.startsWith('gk_')&&t!=='gk_gol'){sel=pend=selS=null;act(t);return}
+    let src=b;if(sel||pend||selS){sel=pend=selS=null;render();src=document.querySelector('[data-act="'+t+'"]')}pickWho(t,src)});
   a.querySelectorAll('[data-j5]').forEach(b=>b.onclick=()=>{const k=b.dataset.j5;m.j5=m.j5||{mode:null,ms:{at:0,df:0}};m.j5.mode=m.j5.mode===k?null:k;save();render();toast(m.j5.mode?'Juego de 5 en '+(k==='at'?'ataque':'defensa')+': contando tiempo':'Fin del juego de 5')});
   a.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{selS=selS===b.dataset.s?null:b.dataset.s;sel=pend=null;render()});
   a.querySelectorAll('[data-sp]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();if(sel&&m.court.includes(sel))swap(m.court.indexOf(sel),b.dataset.sp)});
