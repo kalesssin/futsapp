@@ -368,6 +368,12 @@ table.ptab tbody td:nth-child(5),table.ptab thead tr:last-child th:nth-child(5){
 @media(max-width:1000px){.live{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.board{grid-template-columns:1fr 1fr}.clock{grid-column:1/-1;grid-row:1}.score{font-size:48px}.clock .t{font-size:46px}.tok{width:70px}.tok .n{font-size:11px;max-width:70px}.tok .m{display:none}}
 @media(max-width:900px){.board.bas .side .tb{min-width:0}}
+body.pdfm #app{width:1300px!important;max-width:none!important;margin:0!important;padding:0!important}
+body.pdfm #app .mpr,body.pdfm #app .ctxb,body.pdfm #app .toc,body.pdfm #app button:not(.lnk),body.pdfm #app .row>h3~*,body.pdfm #app select{display:none!important}
+body.pdfm #app button.lnk{all:unset}body.pdfm #app .chb[hidden]{display:block!important}body.pdfm #app .scroll,body.pdfm #app .stk{overflow:visible!important;max-height:none!important}
+body.pdfm #app th,body.pdfm #app td{position:static!important}body.pdfm h3.fh::after{display:none}
+.pdfw{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center}.pdfw div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:18px;color:var(--ink)}.pdfw span{font-size:14px;color:var(--mut)}
+#pdf svg{vertical-align:-3px;margin-right:6px}
 </style></head><body>
 <header class="top"><h1 id="home"><svg class="lg" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#10223a"/><g fill="none" stroke="#fff" stroke-width="3"><rect x="16" y="28" width="88" height="64" rx="3"/><path d="M60 28v64"/><circle cx="60" cy="60" r="10"/><path d="M104 42a18 18 0 0 0 0 36M16 42a18 18 0 0 1 0 36"/></g><path d="M28 80L46 52L64 74L82 58" fill="none" stroke="#ff7a1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#ff7a1a"><circle cx="28" cy="80" r="3.5"/><circle cx="46" cy="52" r="3.5"/><circle cx="64" cy="74" r="3.5"/></g><g transform="translate(90 58)"><circle r="11" fill="#ff7a1a"/><path d="M0-4.6l4.4 3.2-1.7 5.2h-5.4l-1.7-5.2z" fill="#10223a"/><g stroke="#10223a" stroke-width="1.5" stroke-linecap="round"><path d="M0-4.6V-10.6M4.4-1.4l5.8-1.9M2.7 3.8l3.6 5M-2.7 3.8l-3.6 5M-4.4-1.4l-5.8-1.9"/></g></g></svg><span class="tt">Futs<span>App</span></span><span class="tsw" title="Cambiar de equipo"><span id="tswt"></span><select id="tsws" aria-label="Equipo"></select></span></h1><button id="navback" type="button" title="Atrás" aria-label="Atrás" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><nav id="nav"></nav><button id="theme" type="button"></button></header>
 <main id="app"></main>
@@ -1280,7 +1286,7 @@ function vSummary(a){
   if(!all.length){a.innerHTML='<h2>Estadísticas</h2><p class="muted">Todavía no hay partidos.</p>';return}
   const m=all.find(x=>x.id===S.sum)||all[0];const us=cnt(m,'gol'),th=cnt(m,'gol_rival');const {P,Q}=stats([m]);const hp=[1,2].includes(S.half)?S.half:0,PH=hp?stats([m],hp).P:P,QH=hp?qPer(m,hp):Q;
   const res=us>th?'Victoria':us<th?'Derrota':'Empate';const L=lvl(m),B=L==='basico';
-  a.innerHTML=matchPick(all,m)+'<span class="row"><button id="vpista">'+(m===S.live?'Volver al partido':'Ver en pista')+'</button><button id="cp">Copiar tabla (CSV)</button></span></div>'+
+  a.innerHTML=matchPick(all,m)+'<span class="row"><button id="vpista">'+(m===S.live?'Volver al partido':'Ver en pista')+'</button><button id="cp">Copiar tabla (CSV)</button><button id="pdf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Descargar PDF</button></span></div>'+
   '<h2 style="margin-top:12px">'+esc(res+' '+us+'–'+th+' vs. '+m.rival)+(m.demo?'<span class="tag">ejemplo</span>':'')+'</h2>'+(m.info?'<p class="muted" style="margin:0">'+esc(infoLine(m))+'</p>':'')+
   '<div class="ctxb hbar" role="group" aria-label="Parte">'+[[0,'Partido completo'],[1,'1.ª parte'],[2,'2.ª parte']].map(([k,l])=>'<button data-half="'+k+'" class="'+(hp===k?'on':'')+'" aria-pressed="'+(hp===k)+'">'+l+'</button>').join('')+'</div>'+
   h2h(m,hp,B)+
@@ -1297,7 +1303,98 @@ function vSummary(a){
   $('#vpista').onclick=()=>{S.viewing=m===S.live?null:m.id;S.view='partido';sel=pend=null;save();render();scrollTo(0,0)};
   a.querySelectorAll('[data-half]').forEach(b=>b.onclick=()=>{S.half=+b.dataset.half;save();keep()});
   $('#cp').onclick=()=>copy(csv(PH),'Tabla copiada. Pégala en Excel o Google Sheets');
+  $('#pdf').onclick=()=>dlPdf(m,hp);
 }
+// Informe del partido en PDF: se maqueta la vista de Estadísticas en claro y a 1300 px, se pagina sin cortar tablas ni filas,
+// se dibuja cada página en una imagen y se juntan en un PDF A4 apaisado.
+const PDFX=(()=>{
+  let fontCss=null;
+  const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+  const getF=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return 'data:font/woff2;base64,'+b64(await r.arrayBuffer())};
+  async function fonts(){if(fontCss!==null)return fontCss;let css='';
+    const L=[['Inter',400],['Inter',500],['Inter',600],['Inter',700],['Barlow Condensed',600],['Barlow Condensed',700]];
+    try{// app instalada: fuentes locales
+      const R=await Promise.all(L.map(([f,w])=>getF('fonts/'+(f==='Inter'?'inter':'barlow-condensed')+'-latin-'+w+'-normal.woff2')));
+      css=L.map(([f,w],i)=>"@font-face{font-family:'"+f+"';font-weight:"+w+";src:url("+R[i]+") format('woff2')}").join('')}
+    catch(e){try{// visor de Claude: Google Fonts
+      const t=await (await fetch('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap')).text();
+      const B=t.split('/* ').filter(x=>x.startsWith('latin */'));
+      const R=await Promise.all(B.map(async x=>{const u=(x.match(/url\(([^)]+)\)/)||[])[1];return u?x.replace(u,await getF(u)).replace('latin */',''):''}));css=R.join('')}catch(e2){css=''}}
+    fontCss=css;return css}
+  const PROPS=['display','position','top','left','right','bottom','box-sizing','margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left',
+    'border-top-width','border-right-width','border-bottom-width','border-left-width','border-top-style','border-right-style','border-bottom-style','border-left-style','border-top-color','border-right-color','border-bottom-color','border-left-color',
+    'border-top-left-radius','border-top-right-radius','border-bottom-left-radius','border-bottom-right-radius','background-color','background-image','color','font-family','font-size','font-weight','font-style','font-variant-numeric','line-height','letter-spacing',
+    'text-align','text-transform','text-decoration-line','text-overflow','white-space','word-break','overflow-wrap','vertical-align','flex-direction','flex-wrap','flex-grow','flex-shrink','flex-basis','align-items','align-self','align-content','justify-content','justify-items','order','gap','row-gap','column-gap',
+    'grid-template-columns','grid-template-rows','grid-auto-flow','grid-column-start','grid-column-end','grid-row-start','grid-row-end','overflow-x','overflow-y','opacity','transform','transform-origin','box-shadow','table-layout','border-collapse','border-spacing','visibility','z-index',
+    'min-width','max-width','min-height','max-height','fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','text-anchor','dominant-baseline','list-style-type','object-fit','aspect-ratio'];
+  const SZ=['width','height'];
+  function inline(o,c,M){// copia los estilos calculados del original al clon (mismo árbol)
+    const cs=getComputedStyle(o);if(cs.display==='none'){c.remove();return}
+    let t='';for(const p of PROPS){const v=cs.getPropertyValue(p);if(v)t+=p+':'+v+';'}
+    const tg=o.tagName;if(tg==='svg'||tg==='IMG'||tg==='COL'||tg==='TD'||tg==='TH'||(o.style&&(o.style.width||o.style.height))||o.classList.contains('wdl')||cs.position==='absolute'||cs.aspectRatio!=='auto'||cs.display==='inline-block'&&o.childElementCount===0)for(const p of SZ)t+=p+':'+cs.getPropertyValue(p)+';';
+    M.set(o,c);c.setAttribute('style',t);c.removeAttribute('id');c.removeAttribute('class');
+    const O=o.children,C=[...c.children];for(let i=0;i<O.length;i++)if(C[i])inline(O[i],C[i],M)}
+  function cuts(A,H,M,X){// puntos de corte de página sin partir tablas cortas, filas, gráficos ni títulos
+    const top=X.getBoundingClientRect().top,tot=X.scrollHeight,at=[],rc=e=>{const c=M.get(e);return c&&c.isConnected?c.getBoundingClientRect():{height:0}};
+    const add=(e,ex)=>{const r=rc(e);if(r.height>0)at.push({t:r.top-top,b:r.bottom-top+(ex||0)})};
+    A.querySelectorAll('tr,h2,p,li,svg,.h2h,.h2l,.chb > div:not(.scroll),.rleg').forEach(e=>add(e));
+    A.querySelectorAll('table').forEach(t=>{if(rc(t).height<H*0.6)add(t)});
+    A.querySelectorAll('.chb').forEach(c=>{if(rc(c).height<H*0.92)add(c)});
+    const hd=[];A.querySelectorAll('h3,h4,.row').forEach(h=>{const r=rc(h);if(r.height>0){hd.push({t:r.top-top,b:r.bottom-top});at.push({t:r.top-top,b:r.bottom-top+90})}});
+    const P=[0];let y=0;
+    while(tot-y>H){const lim=y+H;let sp=at.filter(a=>a.t<lim-1&&a.b>lim+1&&a.b-a.t<=H).sort((a,b)=>(b.b-b.t)-(a.b-a.t)),c=lim;
+      while(sp.length){const m=Math.min(...sp.map(a=>a.t));if(m>y+H*0.25){c=m;break}sp.shift()}
+      for(let k=0;k<3;k++){const h=hd.find(h=>h.b<=c+1&&c-h.b<70&&h.t>y+H*0.25&&h.t<c);if(!h)break;c=h.t}
+      y=Math.max(c,y+40);P.push(y)}
+    return {P,tot}}
+  const DPI=200,mm=v=>Math.round(v/25.4*DPI),PW=mm(297),PH=mm(210),ML=mm(10),MT=mm(18),CW=PW-2*ML,CH=PH-MT-mm(13);let W=1300,K=CW/W,HC=Math.floor(CH/K);
+  const load=s=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)});
+  function pdf(pages){const E=new TextEncoder(),parts=[],off=[];let len=0;const put=x=>{const b=typeof x==='string'?E.encode(x):x;parts.push(b);len+=b.length};
+    const n=pages.length,obj=(k,s,bin)=>{off[k]=len;put(k+' 0 obj\n'+s);if(bin){put(bin);put('\nendstream')}put('\nendobj\n')};
+    put('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+    obj(2,'<</Type/Pages/Count '+n+'/Kids['+pages.map((p,i)=>(3+3*i)+' 0 R').join(' ')+']>>');
+    pages.forEach((p,i)=>{const a=3+3*i,cs='q 841.89 0 0 595.28 0 0 cm /I Do Q';
+      obj(a,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.89 595.28]/Resources<</XObject<</I '+(a+2)+' 0 R>>>>/Contents '+(a+1)+' 0 R>>');
+      obj(a+1,'<</Length '+cs.length+'>>stream\n'+cs+'\nendstream');
+      obj(a+2,'<</Type/XObject/Subtype/Image/Width '+PW+'/Height '+PH+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+p.length+'>>stream\n',p)});
+    const x=len,N=3+3*n;put('xref\n0 '+N+'\n0000000000 65535 f \n'+off.slice(1,N).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<</Size '+N+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');
+    return new Blob(parts,{type:'application/pdf'})}
+  async function make(m,sub){
+    const fcss=await fonts();const A=$('#app'),sy=scrollY;document.body.classList.add('pdfm');document.documentElement.dataset.theme='light';
+    let res;try{
+      await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
+      W=Math.max(1300,...[...A.querySelectorAll('table,.scroll>*')].map(t=>Math.ceil(t.getBoundingClientRect().right-A.getBoundingClientRect().left)));K=CW/W;HC=Math.floor(CH/K);
+      if(W>1300){A.style.setProperty('width',W+'px','important');await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)))}
+      const C=A.cloneNode(true),M=new Map();inline(A,C,M);C.style.width=W+'px';C.style.margin='0';C.style.background='#fff';
+      const html=new XMLSerializer().serializeToString(C);
+      const X=document.createElement('div');X.style.cssText='position:absolute;left:-30000px;top:0;width:'+W+'px;all:initial;display:block;position:absolute;left:-30000px;top:0;width:'+W+'px';X.appendChild(C);document.body.appendChild(X);
+      let P,tot;try{({P,tot}=cuts(A,HC,M,C))}finally{X.remove()}
+      A.style.removeProperty('width');document.body.classList.remove('pdfm');applyTheme();scrollTo(0,sy);
+      const d=new Date(),p2=n=>String(n).padStart(2,'0'),fecha=p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear(),out=[];
+      for(let i=0;i<P.length;i++){const y=P[i],h=Math.min((P[i+1]!==undefined?P[i+1]:tot)-y,HC);
+        const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+CW+'" height="'+Math.ceil(h*K)+'" viewBox="0 '+y+' '+W+' '+h+'"><style>'+fcss+'</style><foreignObject x="0" y="0" width="'+W+'" height="'+tot+'">'+html+'</foreignObject></svg>';
+        const img=await load(svg),cv=document.createElement('canvas');cv.width=PW;cv.height=PH;const g=cv.getContext('2d');
+        g.fillStyle='#fff';g.fillRect(0,0,PW,PH);g.drawImage(img,ML,MT);
+        g.fillStyle='#10223a';g.textBaseline='alphabetic';g.font='700 '+mm(5)+'px Inter, sans-serif';g.fillText('FutsApp',ML,mm(12));
+        g.font='500 '+mm(2.8)+'px Inter, sans-serif';g.fillStyle='#566579';g.textAlign='right';g.fillText(sub,PW-ML,mm(12));
+        g.fillStyle='#10223a';g.fillRect(ML,mm(14),CW,Math.max(2,mm(0.5)));
+        g.font='400 '+mm(2.4)+'px Inter, sans-serif';g.fillStyle='#8592a3';g.fillText('Página '+(i+1)+' de '+P.length,PW-ML,PH-mm(6));g.textAlign='left';g.fillText('Generado con FutsApp · '+fecha,ML,PH-mm(6));
+        const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.86));out.push(new Uint8Array(await bl.arrayBuffer()))}
+      res=pdf(out)}
+    finally{A.style.removeProperty('width');document.body.classList.remove('pdfm');applyTheme();scrollTo(0,sy)}
+    return res}
+  return {make}})();
+function dlPdf(m,hp){
+  const fs=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40);
+  const day=String((m.info&&m.info.fecha)||m.date||new Date().toISOString()).slice(0,10);
+  const name='FutsApp_'+fs(S.team||'equipo')+'_vs_'+fs(m.rival||'rival')+'_'+day+(hp?'_'+hp+'a_parte':'')+'.pdf';
+  const sub=(S.team||'')+' · '+(S.cat||'Senior')+' · Informe del partido'+(hp?' · '+hp+'.ª parte':'');
+  const w=document.createElement('div');w.className='pdfw';w.innerHTML='<div><b>Generando el PDF…</b><span>Puede tardar unos segundos</span></div>';document.body.appendChild(w);
+  setTimeout(()=>PDFX.make(m,sub).then(data=>{w.remove();
+    DLP.then(dl=>{if(!dl){try{const url=URL.createObjectURL(data),l=document.createElement('a');l.href=url;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);toast('PDF descargado: '+name)}catch(e){toast('No se pudo descargar el PDF')}return}
+      dl.save({filename:name,data}).then(()=>toast('PDF guardado: '+name)).catch(e=>{const c=e&&e.code;toast(c==='declined'?'Descarga cancelada':c==='rate_limited'?'Espera un momento y vuelve a intentarlo':'No se pudo descargar el PDF')})})
+  }).catch(e=>{w.remove();console.error(e);toast('No se pudo generar el PDF')}),80)}
+
 // Estadísticas por contexto: cómo rinde el equipo según dónde, cuándo y en qué competición juega
 const CTX=[['campo','Casa / Fuera',['Casa','Fuera']],['tipo','Tipo de partido',TIPOS],['vuelta','Vuelta',['1','2']],['dia','Día',DIAS],['franja','Franja',FRANJAS],['pista','Pista',PISTAS],['crono','Tiempo',['Parado','Corrido']]];
 function ctxBlock(H,H2,la,lb){
