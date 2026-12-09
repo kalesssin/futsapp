@@ -1018,7 +1018,7 @@ document.addEventListener('click',e=>{const r=e.target.closest('#app tbody tr');
 // Índice de capítulos: botones que llevan a cada capítulo y botón flotante para volver arriba
 function toc(){document.querySelectorAll('.toc,.totop').forEach(x=>x.remove());if(!['resumen','historial','jugador'].includes(S.view))return;
   const a=document.querySelector('#app')||document.querySelector('main');const H=[...document.querySelectorAll('h3')].filter(h=>h.offsetParent);if(H.length<3)return;
-  const capName=t=>t.replace(/ \(.*\)$/,'').replace('Estadísticas avanzadas','Avanzadas').replace('Tarjetas al cuerpo técnico','Técnicos').replace('Situaciones especiales','Situaciones').replace('Juntos en pista','Juntos').replace('Goles por tramos','Tramos').replace('Tiros por tramos','Tiros').replace('Mapa de tiros','Mapa').replace('Jugadores por año','Por año').replace('Quintetos en pista','Quintetos').replace('Partidos por contexto','Contexto').replace('Todas las acciones','Acciones').replace('Tramos con él en pista','Tramos').replace('Tiros con él en pista','Tiros').replace('Minutos por partido','Minutos');
+  const capName=t=>t.replace(/ \(.*\)$/,'').replace(/^Quintetos con .* en pista$/,'Quintetos').replace(/^Asociaciones entre .*$/,'Asociaciones').replace('Estadísticas avanzadas','Avanzadas').replace('Tarjetas al cuerpo técnico','Técnicos').replace('Situaciones especiales','Situaciones').replace('Juntos en pista','Juntos').replace('Goles por tramos','Tramos').replace('Tiros por tramos','Tiros').replace('Mapa de tiros','Mapa').replace('Jugadores por año','Por año').replace('Quintetos en pista','Quintetos').replace('Partidos por contexto','Contexto').replace('Todas las acciones','Acciones').replace('Tramos con él en pista','Tramos').replace('Tiros con él en pista','Tiros').replace('Minutos por partido','Minutos');
   const nav=document.createElement('nav');nav.className='toc';nav.innerHTML='<span>Ir a:</span>'+H.map((h,i)=>{h.id='cap'+i;return '<button data-cap="cap'+i+'">'+capName(h.textContent)+'</button>'}).join('');
   const first=H[0].closest('.row')||H[0];first.parentNode.insertBefore(nav,first);
   nav.onclick=e=>{const b=e.target.closest('[data-cap]');if(!b)return;const h=document.getElementById(b.dataset.cap),el=h.closest('.row')||h;if(h.classList.contains('fo'))h.click();
@@ -1422,9 +1422,11 @@ function dlPdf(m,hp){
   const name='FutsApp_'+fileSlug(S.team||'equipo')+'_vs_'+fileSlug(m.rival||'rival')+'_'+day+(hp?'_'+hp+'a_parte':'')+'.pdf';
   const sub=(S.team||'')+' · '+(S.cat||'Senior')+' · Informe del partido'+(hp?' · '+hp+'.ª parte':'');
   const w=document.createElement('div');w.className='pdfw';w.innerHTML='<div><b>Generando el PDF…</b><span>Puede tardar unos segundos</span></div>';document.body.appendChild(w);
-  setTimeout(()=>PDFX.make(sub).then(data=>{w.remove();
+  // en el PDF salen todos los quintetos (en pantalla, los 8 con más tiempo y «Ver todos»)
+  const qa=qAll;if(!qa){qAll=true;keep()}const back=()=>{if(!qa){qAll=false;keep()}};
+  setTimeout(()=>PDFX.make(sub).then(data=>{w.remove();back();
     saveFile(name,data,{dl:'PDF descargado: ',ok:'PDF guardado: ',fail:'No se pudo descargar el PDF'})
-  }).catch(e=>{w.remove();console.error(e);toast('No se pudo generar el PDF')}),80)}
+  }).catch(e=>{w.remove();back();console.error(e);toast('No se pudo generar el PDF')}),80)}
 
 // Estadísticas por contexto: cómo rinde el equipo según dónde, cuándo y en qué competición juega
 const CTX=[['campo','Casa / Fuera',['Casa','Fuera']],['tipo','Tipo de partido',TIPOS],['vuelta','Vuelta',['1','2']],['dia','Día',DIAS],['franja','Franja',FRANJAS],['pista','Pista',PISTAS],['crono','Tiempo',['Parado','Corrido']]];
@@ -1663,7 +1665,7 @@ function vPlayer(a){
   const chap=(t,btns,body)=>body?'<div class="row" style="align-items:end;gap:16px"><h3 style="margin-bottom:6px">'+t+'</h3>'+(btns||'')+'</div>'+body:'';
   const extra=rows.length?(rows.length<2?'':pctxBlock([{L:inM,who:id,lab:nA}].concat(mode==='pl'?[{L:inMB,who:idB,lab:nB}]:mode==='avg'?[{L:HF,who:'*',lab:isGk?'Media porteros':'Media jugadores'}]:[]),isGk))+'<h3>Todas las acciones</h3>'+totT+table+(gk?(mode==='pl'?gkBlock([T,TB],UN,0,false,true).replace(/<tfoot>[\s\S]*?<\/tfoot>/,''):mode==='avg'?gkBlock(stats(HF).P,HF,0,false,true):gkBlock([T],inM,0,false,true)):'')+
     (advT?'<div class="row" style="align-items:end;gap:16px"><h3 style="margin-bottom:6px">Estadísticas avanzadas</h3>'+top3Btn()+'</div>'+advT:'')+'@@MAP@@'+
-    chap('Quintetos en pista',qBtns(),QQ.length?qTable(QQ,null):'')+tramT+chap('Asociaciones (goleador ← asistente)','',asoc.includes('<table')?asoc:'')+
+    chap(mode==='pl'?'Quintetos con '+nA+' y '+nB+' en pista':'Quintetos en pista',qBtns(),QQ.length?qTable(QQ,null):'')+tramT+chap(mode==='pl'?'Asociaciones entre '+nA+' y '+nB+' (goleador ← asistente)':'Asociaciones (goleador ← asistente)','',asoc.includes('<table')?asoc:'')+
     chap('Situaciones especiales',sitBtns(inM.every(m=>lvl(m)==='basico')),sitP||'<p class="muted">No ha estado en pista en estas situaciones.</p>'):'';
   const sn=esc(short(info.name)),gkOnly=info.pos==='Portero';
   const zOne=(L,who)=>zoneMap(L,gkOnly?{gk:who}:{us:who}).replace(/^<div class="zgrid">/,'').replace(/<\/div>$/,'');
