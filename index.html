@@ -470,6 +470,8 @@ function newMatch(rival,len,squad,starters,absent){absent=absent||{};
   const staffN={};(S.staff||[]).forEach(t=>{if(!absent[t.id])staffN[t.id]={name:t.name,role:t.role}});
   return {id:uid(),staffN,date:new Date().toISOString(),rival,team:S.team,len,squad,names,court:[0,1,2,3,4].map(i=>order[i]||null),form:S.form||'rombo',st:{},period:1,el:0,running:false,ev:[],ms:{},qms:{},px:{}};
 }
+// titulares: los 5 en pista al arrancar la 1.ª parte (incluye los cambios hechos a 20:00, antes de iniciar el reloj)
+function firstC(m){const c=((m.ev[0]?m.ev[0].court:m.court)||[]).slice();for(const e of m.ev){if(e.per!==1||e.el>0)break;if(e.t==='cambio'&&e.in){const i=c.indexOf(e.p);if(i>=0)c[i]=e.in;else c[e.slot!=null?e.slot:c.indexOf(null)]=e.in}}return c}
 function addEv(m,t,p,x={}){const e={id:uid(),t,p,per:m.period,el:m.el,court:m.court.slice(),...x};const si=sitOf(m);if(si)e.sit=si;
   if(m.pen){const u=m.pen.us||[],th=m.pen.them||[];if(t==='gol'&&th.length>u.length){e.penItem=th.shift();e.penEnd='them'}if(t==='gol_rival'&&u.length>th.length){e.penItem=u.shift();e.penEnd='us'}}if(m.j5&&m.j5.mode)e.j5=m.j5.mode;m.ev.push(e);return e}
 function label(e,m){
@@ -717,7 +719,7 @@ function statsRaw(list,per){
   const q=k=>Q[k]||(Q[k]={k,ms:0,gf:0,gc:0});
   for(const m of list){
     const pm=per?(()=>{const o={};stints(m).forEach(t=>{if(t.per===per)o[t.p]=(o[t.p]||0)+t.to-t.from});return o})():m.ms;
-    const st0=(m.ev[0]?m.ev[0].court:m.court)||[];m.squad.forEach(id=>{const x=g(id,m);x.info=pl(id,m);if((pm[id]||0)>0)x.pj++;if(st0.includes(id))x.tit=(x.tit||0)+1;x.min+=pm[id]||0});
+    const st0=firstC(m);m.squad.forEach(id=>{const x=g(id,m);x.info=pl(id,m);if((pm[id]||0)>0)x.pj++;if(st0.includes(id))x.tit=(x.tit||0)+1;x.min+=pm[id]||0});
     for(const k in m.qms)q(k).ms+=m.qms[k];
     for(const e of m.ev){if(per&&e.per!==per)continue;
       if(ACT[e.t]&&e.p)g(e.p,m)[e.t==='gol'?'G':e.t]++;
@@ -1150,14 +1152,16 @@ function vLive(a,m,ro){
 }
 function selF(k,l,opts){return '<label>'+l+'<select id="s_'+k+'">'+opts.map(([v,t])=>'<option value="'+esc(v)+'"'+(String(setup[k])===v?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'}
 function vSetup(a){
-  if(!setup){const st={};let gk=0,f=0;S.roster.forEach(p=>{st[p.id]=p.proc?0:1;if(p.proc)return;if(p.pos==='Portero'&&!gk){st[p.id]=2;gk=1}else if(p.pos!=='Portero'&&f<4){st[p.id]=2;f++}});const nw=new Date();nw.setMinutes(Math.round(nw.getMinutes()/15)*15,0,0);const fe=localDT(nw);setup={rival:'',len:20,st,tipo:'Liga',campo:'Casa',jor:'',vuelta:'',fecha:fe,dia:diaDe(fe),franja:franjaDe(fe),pista:PISTAS[0],lvl:S.lvl||'pro',crono:S.crono||'Parado',abs:{}}}
+  if(!setup){const st={};S.roster.forEach(p=>{st[p.id]=p.proc?0:1});const nw=new Date();nw.setMinutes(Math.round(nw.getMinutes()/15)*15,0,0);const fe=localDT(nw);setup={rival:'',len:20,st,tipo:'Liga',campo:'Casa',jor:'',vuelta:'',fecha:fe,dia:diaDe(fe),franja:franjaDe(fe),pista:PISTAS[0],lvl:S.lvl||'pro',crono:S.crono||'Parado',abs:{}}}
   setup.abs=setup.abs||{};
-  const tit=S.roster.filter(p=>setup.st[p.id]===2).length;
+  // empiezan en pista el portero y los 4 jugadores de pista convocados con el dorsal más bajo; se ajusta en la pista antes de iniciar el reloj
+  const cv=S.roster.filter(p=>setup.st[p.id]>0),cG=cv.filter(p=>p.pos==='Portero').length,cF=cv.length-cG,okN=cF>=4&&(cG>=1||cF>=5),
+    needTxt='Convoca al menos 4 jugadores de pista y un portero.';
   a.innerHTML='<h2>Nuevo partido</h2><div class="card2"><div class="form">'+selF('tipo','Tipo de partido',TIPOS.map(x=>[x,x]))+selF('vuelta','Vuelta',[['','No aplica'],['1','1.ª vuelta'],['2','2.ª vuelta']])+(setup.tipo==='Liga'?selF('jor','Jornada',[['','Sin indicar']].concat(Array.from({length:34},(_,i)=>[String(i+1),'Jornada '+(i+1)]))):'')+selF('campo','Casa / Fuera',[['Casa','Casa'],['Fuera','Fuera']])+'<label>Rival<input id="riv" value="'+esc(setup.rival)+'" placeholder="Nombre del rival"></label><label>Fecha y hora<input id="fecha" type="datetime-local" value="'+esc(setup.fecha)+'"><small class="autot" id="s_auto">'+esc(setup.fecha?setup.dia+' · '+setup.franja:'')+'</small></label>'+selF('pista','Tipo de pista',PISTAS.map(x=>[x,x]))+'<label>Minutos por parte<input id="len" type="number" min="1" max="45" value="'+setup.len+'"></label>'+selF('crono','Tiempo',[['Parado','Tiempo parado'],['Corrido','Tiempo corrido']])+selF('lvl','Detalle Estadísticas',NIVELES).replace('</select></label>','</select><small class="autot">'+({basico:'Goles, cambios, tarjetas y faltas',avanzado:'Todas las acciones, sin zonas de tiro',pro:'Todas las acciones y zona de cada tiro'})[setup.lvl]+'</small></label>')+'</div>'+
-  '<h3>Convocatoria · '+(()=>{const c=S.roster.filter(p=>setup.st[p.id]>0),g=c.filter(p=>p.pos==='Portero').length,f=c.length-g;return f+' de pista + '+g+(g===1?' portero':' porteros')})()+'</h3><div class="chips">'+S.roster.map(p=>{const s=setup.st[p.id]||0,dis=s===0||(s!==2&&tit>=5);return '<div class="chip s'+s+'"><div class="inf"><b>'+esc(p.num)+'</b><span>'+esc(short(p.name))+'<br><small class="muted">'+esc(p.pos)+(p.proc?' · '+(p.orig?esc(p.orig):'otro equipo'):'')+'</small></span></div><button class="sb cvb" data-p="'+esc(p.id)+'" aria-pressed="'+(s>0)+'">Convocado</button><button class="sb tib" data-t="'+esc(p.id)+'" aria-pressed="'+(s===2)+'"'+(dis?' disabled':'')+'>Titular</button></div>'}).join('')+'</div>'+
+  '<h3>Convocatoria · '+(()=>{const c=S.roster.filter(p=>setup.st[p.id]>0),g=c.filter(p=>p.pos==='Portero').length,f=c.length-g;return f+' de pista + '+g+(g===1?' portero':' porteros')})()+'</h3><div class="chips">'+S.roster.map(p=>{const s=setup.st[p.id]||0; return '<div class="chip s'+s+'"><div class="inf"><b>'+esc(p.num)+'</b><span>'+esc(short(p.name))+'<br><small class="muted">'+esc(p.pos)+(p.proc?' · '+(p.orig?esc(p.orig):'otro equipo'):'')+'</small></span></div><button class="sb cvb" data-p="'+esc(p.id)+'" aria-pressed="'+(s>0)+'">Convocado</button></div>'}).join('')+'</div>'+
   ((S.staff||[]).length?'<h3>Cuerpo técnico · '+(()=>{const n=S.staff.filter(t=>!setup.abs[t.id]).length;return n+(n===1?' presente':' presentes')})()+'</h3><div class="chips">'+S.staff.map(t=>{const ab=!!setup.abs[t.id];return '<div class="chip'+(ab?' s0':'')+'"><div class="inf"><span><b style="font:600 15px Inter,sans-serif">'+esc(t.name)+'</b><br><small class="muted">'+esc(t.role||'')+'</small></span></div><button class="sb abb" data-ab="'+esc(t.id)+'" aria-pressed="'+ab+'">Ausente</button></div>'}).join('')+'</div>':'')+
-  '<div class="row" style="margin-top:14px"><button class="primary" id="start"'+(tit===5&&setup.rival.trim()?'':' disabled')+'>Empezar partido</button><span class="muted">'+(tit<5?'Faltan '+(5-tit)+' titulares.':!setup.rival.trim()?'Escribe el nombre del rival.':'Todo listo.')+'</span></div></div>';
-  $('#riv').oninput=e=>{setup.rival=e.target.value;const ok=tit===5&&setup.rival.trim();$('#start').disabled=!ok;$('#start').nextElementSibling.textContent=tit<5?'Faltan '+(5-tit)+' titulares.':ok?'Todo listo.':'Escribe el nombre del rival.'};
+  '<div class="row" style="margin-top:14px"><button class="primary" id="start"'+(okN&&setup.rival.trim()?'':' disabled')+'>Empezar partido</button><span class="muted">'+(!okN?needTxt:!setup.rival.trim()?'Escribe el nombre del rival.':'Todo listo.')+'</span></div></div>';
+  $('#riv').oninput=e=>{setup.rival=e.target.value;const ok=okN&&setup.rival.trim();$('#start').disabled=!ok;$('#start').nextElementSibling.textContent=!okN?needTxt:ok?'Todo listo.':'Escribe el nombre del rival.'};
   $('#len').onchange=e=>{setup.len=Math.max(1,Math.min(45,+e.target.value||20))};
   $('#s_lvl').onchange=e=>{setup.lvl=e.target.value;render()};
   ['jor','vuelta','pista','campo','crono'].forEach(k=>{const el=$('#s_'+k);if(el)el.onchange=e=>{setup[k]=e.target.value}});
@@ -1165,8 +1169,7 @@ function vSetup(a){
   $('#fecha').onchange=e=>{setup.fecha=e.target.value;if(setup.fecha){setup.dia=diaDe(setup.fecha);setup.franja=franjaDe(setup.fecha);$('#s_auto').textContent=setup.dia+' · '+setup.franja}else $('#s_auto').textContent=''};
   a.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const id=b.dataset.p;setup.st[id]=(setup.st[id]||0)>0?0:1;render()});
   a.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const id=b.dataset.ab;setup.abs[id]=!setup.abs[id];render()});
-  a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const id=b.dataset.t;if(setup.st[id]===2)setup.st[id]=1;else if(setup.st[id]===1&&tit<5)setup.st[id]=2;render()});
-  $('#start').onclick=()=>{const squad=S.roster.filter(p=>setup.st[p.id]>0).map(p=>p.id),st=S.roster.filter(p=>setup.st[p.id]===2).map(p=>p.id);S.live=newMatch(setup.rival.trim(),setup.len,squad,st,setup.abs);S.live.lvl=setup.lvl;S.lvl=setup.lvl;S.crono=setup.crono;S.live.info={crono:setup.crono,tipo:setup.tipo,campo:setup.campo,jor:setup.tipo==='Liga'?setup.jor:'',vuelta:setup.vuelta,fecha:setup.fecha,dia:setup.dia,franja:setup.franja,pista:setup.pista};if(setup.fecha&&!isNaN(new Date(setup.fecha)))S.live.date=new Date(setup.fecha).toISOString();setup=null;save();render();toast('Partido creado. Pulsa «Iniciar» cuando empiece')};
+  $('#start').onclick=()=>{const squad=S.roster.filter(p=>setup.st[p.id]>0).map(p=>p.id),byN=(a,b)=>(+a.num||999)-(+b.num||999),gks=cv.filter(p=>p.pos==='Portero').sort(byN),fps=cv.filter(p=>p.pos!=='Portero').sort(byN),st=(gks.length?[gks[0]].concat(fps.slice(0,4)):fps.slice(0,5)).map(p=>p.id);S.live=newMatch(setup.rival.trim(),setup.len,squad,st,setup.abs);S.live.lvl=setup.lvl;S.lvl=setup.lvl;S.crono=setup.crono;S.live.info={crono:setup.crono,tipo:setup.tipo,campo:setup.campo,jor:setup.tipo==='Liga'?setup.jor:'',vuelta:setup.vuelta,fecha:setup.fecha,dia:setup.dia,franja:setup.franja,pista:setup.pista};if(setup.fecha&&!isNaN(new Date(setup.fecha)))S.live.date=new Date(setup.fecha).toISOString();setup=null;save();render();toast('Partido creado. Pulsa «Iniciar» cuando empiece')};
 }
 function vRoster(a){
   // porteros primero y después el resto, cada grupo por dorsal (sin dorsal, al final del grupo)
@@ -1514,7 +1517,7 @@ function vPlayer(a){
   const gk=wasGK(id,inM,info);
   const Z0={min:0,G:0,A:0,tiro_p:0,tiro_f:0,tiro_b:0,recu:0,perd:0,falta_c:0,falta_r:0,ama:0,roja:0,pp:0,pm:0,GE:0,gk_tp:0,gk_tf:0,gk_palo:0};
   const rows=inM.map(m=>{const x=stats([m]).P.find(y=>y.id===id)||Z0;
-    const st=stints(m).filter(s=>s.p===id),first=(m.ev[0]?m.ev[0].court:m.court);
+    const st=stints(m).filter(s=>s.p===id),first=firstC(m);
     const u=cnt(m,'gol'),t=cnt(m,'gol_rival');
     return {m,x,tit:first.includes(id),rot:st.length,avg:st.length?st.reduce((s,o)=>s+(o.to-o.from),0)/st.length:0,res:u>t?'V':u<t?'D':'E',u,t}});
   const T=stats(inM).P.find(y=>y.id===id)||Object.assign({pj:0},Z0);
@@ -1557,7 +1560,7 @@ function vPlayer(a){
     .concat([k((T.pm>=0?'+':'')+T.pm,'+/− en pista',T.pm>0?'pos':T.pm<0?'neg':'')]);
   // gráfico de minutos por partido: un hueco fijo por partido, lo bastante ancho para leer el rival (si no caben, se desliza); encima de cada barra, minutos, +/−, goles y asistencias
   // comparando, dos barras por hueco: él (azul) y el otro jugador o la media del equipo (naranja)
-  const firstC=m=>(m.ev[0]?m.ev[0].court:m.court)||[];
+  
   const CR=mode==='pl'?(pick?[pick]:H).filter(m=>m.squad.includes(id)||m.squad.includes(idB)):rows.map(r=>r.m);
   const crow=m=>{const P=stats([m]).P,u=cnt(m,'gol'),t=cnt(m,'gol_rival'),bar=(pid,c1,c2)=>{if(!m.squad.includes(pid))return null;const x=P.find(y=>y.id===pid)||Z0,ti=firstC(m).includes(pid);return {min:x.min,pm:(x.gfp||0)-(x.gcp||0),G:x.G,A:x.A,cls:ti?c1:c2,full:1}};
     const bars=[bar(id,'bt','bs')];
