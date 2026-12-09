@@ -1325,8 +1325,8 @@ const PDFX=(()=>{
     const tg=o.tagName;if(tg==='svg'||tg==='IMG'||tg==='COL'||tg==='TD'||tg==='TH'||(o.style&&(o.style.width||o.style.height))||o.classList.contains('wdl')||cs.position==='absolute'||cs.aspectRatio!=='auto'||cs.display==='inline-block'&&o.childElementCount===0)for(const p of SZ)t+=p+':'+cs.getPropertyValue(p)+';';
     M.set(o,c);c.setAttribute('style',t);c.removeAttribute('id');c.removeAttribute('class');
     const O=o.children,C=[...c.children];for(let i=0;i<O.length;i++)if(C[i])inline(O[i],C[i],M)}
-  function cuts(A,H,M,X){// puntos de corte de página sin partir tablas cortas, filas, gráficos ni títulos
-    const top=X.getBoundingClientRect().top,tot=X.scrollHeight,at=[],rc=e=>{const c=M.get(e);return c&&c.isConnected?c.getBoundingClientRect():{height:0}};
+  function cuts(A,H,M,RC,tot){// puntos de corte de página sin partir tablas cortas, filas, gráficos ni títulos
+    const top=0,at=[],rc=e=>{const c=M.get(e);return (c&&RC.get(c))||{height:0}};
     const add=(e,ex)=>{const r=rc(e);if(r.height>0)at.push({t:r.top-top,b:r.bottom-top+(ex||0)})};
     A.querySelectorAll('tr,h2,p,li,svg,.h2h,.h2l,.zgrid,.rleg').forEach(e=>add(e));
     A.querySelectorAll('table').forEach(t=>{if(rc(t).height<H*0.9)add(t)});
@@ -1350,6 +1350,8 @@ const PDFX=(()=>{
     const x=len,N=3+3*n;put('xref\n0 '+N+'\n0000000000 65535 f \n'+off.slice(1,N).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<</Size '+N+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');
     return new Blob(parts,{type:'application/pdf'})}
   async function make(sub){
+    // las letras tienen que estar cargadas antes de medir: si no, se mide con otra letra y los cortes no cuadran
+    try{await Promise.all(['400','500','600','700'].map(w=>document.fonts.load(w+' 16px Inter')).concat(['600','700'].map(w=>document.fonts.load(w+' 16px "Barlow Condensed"'))));await document.fonts.ready}catch(e){}
     const fcss=FONTCSS;const A=$('#app'),sy=scrollY;document.body.classList.add('pdfm');document.documentElement.dataset.theme='light';
     let res;try{
       await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
@@ -1358,18 +1360,20 @@ const PDFX=(()=>{
       const C=A.cloneNode(true),M=new Map();inline(A,C,M);C.style.width=W+'px';C.style.margin='0';C.style.background='#fff';
       const X=document.createElement('div');X.style.cssText='all:initial;display:block;position:absolute;left:-30000px;top:0;width:'+W+'px';X.appendChild(C);document.body.appendChild(X);
       let P,out=[];try{
-      ({P}=cuts(A,HC,M,C));
+      // medidas tomadas una sola vez: los cortes y el reparto de bloques por página usan exactamente las mismas
+      const T0=C.getBoundingClientRect().top,RC=new Map();C.querySelectorAll('*').forEach(e=>{const r=e.getBoundingClientRect();RC.set(e,{top:r.top-T0,bottom:r.bottom-T0,width:r.width,height:r.height})});
+      ({P}=cuts(A,HC,M,RC,C.scrollHeight));
       A.style.removeProperty('width');document.body.classList.remove('pdfm');applyTheme();scrollTo(0,sy);
-      const d=new Date(),p2=n=>String(n).padStart(2,'0'),fecha=p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear(),T0=C.getBoundingClientRect().top;
+      const d=new Date(),p2=n=>String(n).padStart(2,'0'),fecha=p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear();
       // cada página lleva solo sus bloques (las filas de otras páginas se quitan): así nada asoma partido aunque el dibujo mida algo distinto
       const prune=(m,c,y0,y1)=>{const mk=[...m.children],ck=[...c.children];
-        mk.forEach((e,j)=>{const k=ck[j];if(!k)return;const r=e.getBoundingClientRect();if(!r.width&&!r.height)return;const t=r.top-T0,b=r.bottom-T0,tg=e.tagName;
-          if(tg==='THEAD'){const tr=e.parentNode.getBoundingClientRect();if(tr.bottom-T0>y0+0.5&&tr.top-T0<y1-0.5)return}
+        mk.forEach((e,j)=>{const k=ck[j];if(!k)return;const r=RC.get(e);if(!r||!r.width&&!r.height)return;const t=r.top,b=r.bottom,tg=e.tagName;
+          if(tg==='THEAD'){const tr=RC.get(e.parentNode);if(tr&&tr.bottom>y0+0.5&&tr.top<y1-0.5)return}
           if(b<=y0+0.5||t>=y1-0.5){k.remove();return}
           if(t>=y0-0.5&&b<=y1+0.5)return;
           if(tg==='TR'||!e.children.length||tg==='svg'){if(t<y0-0.5||t>=y1-0.5)k.remove();return}
           prune(e,k,y0,y1)})};
-      const HS=Math.ceil(HC*1.3),tmp=document.createElement('canvas');tmp.width=CW;tmp.height=Math.ceil(HS*K);const tg2=tmp.getContext('2d',{willReadFrequently:true});
+      const HS=Math.ceil(HC*2),tmp=document.createElement('canvas');tmp.width=CW;tmp.height=Math.ceil(HS*K);const tg2=tmp.getContext('2d',{willReadFrequently:true});
       for(let i=0;i<P.length;i++){const y0=P[i],y1=P[i+1]!==undefined?P[i+1]:1e9,pc=C.cloneNode(true);prune(C,pc,y0,y1);
         const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+tmp.width+'" height="'+tmp.height+'" viewBox="0 0 '+W+' '+HS+'"><style>'+fcss+'</style><foreignObject x="0" y="0" width="'+W+'" height="'+HS+'">'+new XMLSerializer().serializeToString(pc)+'</foreignObject></svg>';
         const img=await loadImg(svg);tg2.fillStyle='#fff';tg2.fillRect(0,0,tmp.width,tmp.height);tg2.drawImage(img,0,0);
