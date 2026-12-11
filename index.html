@@ -623,7 +623,7 @@ function placeToast(t){
 function toast(msg,undo,ex){
   const t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(ex?'<button id="tEx">'+esc(ex.l)+'</button>':'')+(undo?'<button id="tUndo" class="ub" aria-label="Deshacer" title="Deshacer">'+UNDO+'<span>Deshacer</span></button>':'');t.hidden=false;
   placeToast(t);
-  clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},ex?7000:undo?5000:3500);
+  clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},3000);
   const x=$('#tEx');if(x)x.onclick=()=>{t.hidden=true;ex.f()};
   const b=$('#tUndo');if(b)b.onclick=()=>{undo_();t.hidden=true};
 }
