@@ -388,10 +388,11 @@ body.pdfm #app th,body.pdfm #app td{position:static!important}body.pdfm h3.fh::a
 .subpop button.cA svg,.subpop button.cR svg{position:static;width:20px;height:20px;margin:0;transform:none}
 /* ===== Móvil en vertical (pantallas de menos de 600 px de ancho): partido compacto, quinteto en tira, ventanas abajo ===== */
 @media(max-width:600px){
-.top{gap:6px 8px;padding:6px 10px}
-.top h1{font-size:20px;gap:8px;flex:1 1 auto;min-width:0}.top h1 .lg{width:34px;height:34px}.tsw{font-size:14px;margin-left:4px;max-width:calc(100vw - 250px);overflow:hidden;text-overflow:ellipsis}
-#navback{min-height:36px;width:40px;margin-right:0}#theme{min-height:36px;width:36px;margin-left:0}
-.top nav{order:9;flex:1 1 0;min-width:0;flex-wrap:nowrap;gap:4px}#theme{order:10}.top{flex-wrap:wrap}.top h1{flex-basis:calc(100% - 60px)}.top nav button{flex:1;width:auto;min-height:40px}.top nav svg{width:24px;height:24px}
+/* barra superior en una sola fila: logo, 6 pestañas y volver, todos del mismo tamaño (modo claro/oscuro y cambio de equipo, en Ajustes) */
+.top{flex-wrap:nowrap;gap:4px;padding:6px 8px}
+.top h1{flex:1 1 0!important;min-width:0;margin:0!important;justify-content:center;height:40px;box-sizing:border-box;background:#10223a;border:1px solid #10223a;border-radius:10px}.top h1 .tt,.top .tsw,#theme{display:none}.top h1 .lg{width:32px;height:32px;margin:0;border-radius:0}
+.top nav{display:contents}.top nav button{flex:1 1 0;min-width:0;width:auto;min-height:40px;height:40px}.top nav svg{width:24px;height:24px}
+#navback{order:9;flex:1 1 0!important;min-width:0;width:auto!important;min-height:40px!important;height:40px;margin:0!important}
 #app{padding:8px 10px!important}
 .board{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"nl t nr" "sl p sr" "sl b sr" "lo rb rb";gap:2px 6px;padding:8px 10px;border-radius:12px;align-items:center}
 .board .side,.board .side .tb,.board .clock{display:contents}.board .tly,.board .side>span:empty{display:none}
@@ -417,11 +418,24 @@ body.pdfm #app th,body.pdfm #app td{position:static!important}body.pdfm h3.fh::a
 }
 
 @media(max-width:600px){
-.hg{grid-template-columns:1fr;grid-template-rows:none;min-height:0;gap:10px}.hg>*{min-height:0}
+/* Inicio sin desplazar: las 4 tarjetas ocupan el alto disponible; las pequeñas, con el icono a la izquierda */
+.home{display:flex;flex-direction:column;height:calc(100dvh - 68px);padding:0 0 4px;box-sizing:border-box}.hh{margin:0 0 8px}.hh h2{font-size:30px}
+.hg{flex:1;min-height:0;grid-template-columns:1fr;grid-template-rows:1.5fr 1fr 1fr 1fr;gap:8px}.hg>*{min-height:0}
+.hc{grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;column-gap:14px;row-gap:2px;padding:10px 16px;border-radius:14px}
+.hc .hi{grid-row:span 2;align-self:center}.hc .hi svg{width:40px;height:40px}.hc b{font-size:24px}.hc .hs{font-size:13px;line-height:1.3}
+.hc.big{grid-row:auto;grid-template-columns:auto 1fr}.hc.big .hi svg{width:58px;height:58px}.hc.big b{font-size:32px}.hc.big .hs{font-size:14px}
 #app>.mpr,.pfil .mpr,.mps{flex-wrap:wrap!important}#app>.mpr>.mps>label{flex:1 1 45%!important}.mps select,.pfil .mps select{width:100%!important;max-width:none!important}
 .pfil{margin-left:0;width:100%}
 .rost{grid-template-columns:1fr!important;grid-auto-flow:row!important;grid-template-rows:none!important}
+/* Plantilla: cada jugador en dos líneas (dorsal y nombre; debajo posición, año, pie) */
+.rost .rr{display:flex;flex-wrap:wrap;gap:4px;position:relative;padding:6px 0 8px 42px;border-bottom:1px solid var(--line)}
+.rost .rr .psh{position:absolute;left:0;top:6px;width:36px;height:36px}
+.rost .rr [data-f=num]{width:46px;flex:none}
+.rost .rr [data-f=name]{flex:1 1 calc(100% - 104px);min-width:0}
+.rost .rr [data-rm]{order:1;flex:none}
+.rost .rr select,.rost .rr [data-f=orig]{order:2;flex:1 1 0;width:auto;min-width:0}
 }
+.mobonly{display:none}@media(max-width:600px){.mobonly{display:block}}
 /* móvil en horizontal: la app se usa en vertical */
 .rotw{display:none}
 @media(orientation:landscape) and (max-height:500px) and (pointer:coarse){.rotw{display:flex;position:fixed;inset:0;z-index:300;background:var(--deep);color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:12px;font:600 18px Inter,sans-serif;text-align:center;padding:20px}.rotw svg{width:56px;height:56px}}
@@ -1101,7 +1115,7 @@ function vHome(a){
   const m=S.live,H=S.history,last=m||H[0];let w=0,d=0,l=0;H.forEach(x=>{const u=cnt(x,'gol'),t=cnt(x,'gol_rival');u>t?w++:u<t?l++:d++});
   const card=(v,t,sub,big)=>'<button class="hc'+(big?' big':'')+'" data-go="'+v+'"><span class="hi">'+HI[v]+'</span><b>'+t+'</b><span class="hs">'+sub+'</span></button>';
   a.innerHTML='<div class="home"><div class="hh"><h2>'+esc(S.team)+'</h2>'+(S.cat?'<span class="muted">'+esc(S.cat)+'</span>':'')+'</div><div class="hg">'+
-  card('partido',m?'Continuar partido':'Nuevo partido',m?esc(m.team)+' '+cnt(m,'gol')+'–'+cnt(m,'gol_rival')+' '+esc(m.rival)+'<br>'+m.period+'.ª parte · '+fmt(m.len*60000-m.el)+(m.running?' · en juego':' · reloj parado'):'Datos del partido, convocatoria y titulares',true)+
+  card('partido',m?'Continuar partido':'Nuevo partido',m?esc(m.team)+' '+cnt(m,'gol')+'–'+cnt(m,'gol_rival')+' '+esc(m.rival)+'<br>'+m.period+'.ª parte · '+fmt(m.len*60000-m.el)+(m.running?' · en juego':' · reloj parado'):'Datos del partido y convocatoria',true)+
   card('plantilla','Plantilla',(()=>{const g=S.roster.filter(x=>x.pos==='Portero').length,f=S.roster.length-g,c=(S.staff||[]).length;return f+(f===1?' Jugador':' Jugadores')+' · '+g+(g===1?' Portero':' Porteros')+' · '+c+' Cuerpo técnico'})())+
   card('resumen','Estadísticas',last?'Último: '+cnt(last,'gol')+'–'+cnt(last,'gol_rival')+' vs. '+esc(last.rival):'Todavía no hay partidos')+
   card('historial','Temporada',H.length?(()=>{const C={},ord=['Liga','Copa','Torneo','Amistoso'],pl={Amistoso:'Amistosos',Torneo:'Torneos'};H.forEach(m=>{const t=(m.info&&m.info.tipo)||'';C[t]=(C[t]||0)+1});
@@ -1240,7 +1254,8 @@ function vSettings(a){
   const teamsCard='<div class="card2"><h3 style="margin-top:0">Equipos</h3><p class="muted">Cada equipo tiene su propia plantilla, partidos y temporada. Hasta '+TMAX+' equipos en esta tablet. El nombre y la categoría se cambian en Plantilla.</p><div class="tlist">'+
     TX.list.map(t=>'<div class="trow'+(t.id===TX.active?' on':'')+'"><b>'+esc(t.name)+' <span class="muted" style="font-weight:400">'+esc(t.cat||'Senior')+'</span></b>'+(t.id===TX.active?'<span class="tag">activo</span>':'<button data-tgo="'+esc(t.id)+'">Cambiar a este</button><button class="danger" data-tdel="'+esc(t.id)+'">Borrar</button>')+'</div>').join('')+'</div>'+
     (TX.list.length<TMAX?'<div class="row" style="align-items:end;gap:8px"><label style="flex:0 1 320px">Nuevo equipo<input id="tnew" placeholder="Nombre del equipo"></label><button id="tadd" class="primary">Crear equipo</button></div>':'<p class="muted">Has llegado al máximo de '+TMAX+' equipos.</p>')+'</div>';
-  a.innerHTML='<h2>Ajustes</h2>'+teamsCard+'<div class="card2"><h3 style="margin-top:0">Copia de seguridad</h3>'+
+  const dk=document.documentElement.dataset.theme==='dark';
+  a.innerHTML='<h2>Ajustes</h2>'+teamsCard+'<div class="card2 mobonly"><h3 style="margin-top:0">Apariencia</h3><div class="row"><button data-thm="light" class="'+(dk?'':'primary')+'">Claro</button><button data-thm="dark" class="'+(dk?'primary':'')+'">Oscuro</button></div></div>'+'<div class="card2"><h3 style="margin-top:0">Copia de seguridad</h3>'+
     '<p class="muted">Los datos (plantilla, partidos y temporada) solo están guardados en el navegador de esta tablet. Descarga una copia después de cada partido y guárdala fuera de la tablet: envíatela por correo o súbela a Google Drive.</p>'+
     '<p><b>Última copia:</b> '+(lb?lb.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})+' a las '+lb.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+(since?' · <span class="neg">'+since+(since===1?' partido nuevo':' partidos nuevos')+' desde entonces</span>':' · al día'):'<span class="neg">nunca</span>')+'</p>'+
     '<div class="row"><button id="expf" class="primary">Descargar copia'+(multi?' de '+esc(S.team):' de seguridad')+'</button>'+(multi?'<button id="expall">Descargar copia de todos los equipos</button>':'')+'</div>'+
@@ -1250,6 +1265,7 @@ function vSettings(a){
   const dlFile=(obj,label,stamp)=>{const d=new Date(),p=n=>String(n).padStart(2,'0'),name='FutsApp_'+label+'_'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+'.json';
     saveFile(name,new Blob([JSON.stringify(obj)],{type:'application/json'}),{dl:'Copia descargada: ',ok:'Copia guardada: ',fail:'No se pudo descargar la copia',host:'Desde aquí no se pueden guardar archivos: abre FutsApp en el navegador'},stamp)};
   const now=()=>Date.now();
+  a.querySelectorAll('[data-thm]').forEach(b=>b.onclick=()=>{S.theme=b.dataset.thm;save();applyTheme();keep()});
   $('#expf').onclick=()=>dlFile(S,'copia_'+(fileSlug(S.team||'equipo')||'equipo'),()=>{S.lastBackup=now();save();keep()});
   if($('#expall'))$('#expall').onclick=()=>{const t=now();S.lastBackup=t;save();const X=teamsIdx(),all={futsappAll:1,active:X.active,teams:X.list.map(e=>({id:e.id,name:e.name,state:teamState(e.id)}))};
     dlFile(all,'todos_los_equipos',()=>{X.list.forEach(e=>{if(e.id===X.active)return;const st=teamState(e.id);if(st){st.lastBackup=t;try{localStorage.setItem(tslot(e.id),JSON.stringify(st))}catch(err){}}});keep()})};
