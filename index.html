@@ -386,9 +386,48 @@ body.pdfm #app th,body.pdfm #app td{position:static!important}body.pdfm h3.fh::a
 .subpop button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
 .subpop button.cA{background:var(--yel);border-color:var(--yel);color:#3b2f00}.subpop button.cR{background:var(--red);border-color:var(--red);color:#fff}
 .subpop button.cA svg,.subpop button.cR svg{position:static;width:20px;height:20px;margin:0;transform:none}
+/* ===== Móvil en vertical (pantallas de menos de 600 px de ancho): partido compacto, quinteto en tira, ventanas abajo ===== */
+@media(max-width:600px){
+.top{gap:6px 8px;padding:6px 10px}
+.top h1{font-size:20px;gap:8px;flex:1 1 auto;min-width:0}.top h1 .lg{width:34px;height:34px}.tsw{font-size:14px;margin-left:4px;max-width:calc(100vw - 250px);overflow:hidden;text-overflow:ellipsis}
+#navback{min-height:36px;width:40px;margin-right:0}#theme{min-height:36px;width:36px;margin-left:0}
+.top nav{order:9;flex:1 1 0;min-width:0;flex-wrap:nowrap;gap:4px}#theme{order:10}.top{flex-wrap:wrap}.top h1{flex-basis:calc(100% - 60px)}.top nav button{flex:1;width:auto;min-height:40px}.top nav svg{width:24px;height:24px}
+#app{padding:8px 10px!important}
+.board{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"nl t nr" "sl p sr" "sl b sr" "lo rb rb";gap:2px 6px;padding:8px 10px;border-radius:12px;align-items:center}
+.board .side,.board .side .tb,.board .clock{display:contents}.board .tly,.board .side>span:empty{display:none}
+.board .side:not(.r) .tn{grid-area:nl}.board .side.r .tn{grid-area:nr;text-align:right}.board .tn{font-size:16px;min-width:0}
+.board .side:not(.r) .scw{grid-area:sl}.board .side.r .scw{grid-area:sr}.score{font-size:44px}
+.board .ctop{grid-area:t}.clock .t{font-size:40px;line-height:1}.board .clock>span{grid-area:p;text-align:center;font-size:12px;line-height:1}
+.board .clock .row{grid-area:b;gap:5px;justify-content:center;flex-wrap:nowrap}.clock .row button{min-height:34px;padding:0 8px}.clock .row .adj{width:38px;padding:0;font-size:13px}.board .clock .go{width:72px;padding:0}
+.board .lo{grid-area:lo;justify-self:start}.board .rbtns{grid-area:rb;justify-self:end;grid-template-columns:repeat(4,40px);gap:4px}
+.rbtns button,.board .lo button{min-height:32px;padding:0 2px}.rbtns .rf .ai{width:26px;height:20px}.rbtns .cardi,.board .lo svg{width:22px;height:22px}
+.live{margin-top:8px;gap:8px}
+.live>section:first-child>.row:first-child{display:none}
+.court{aspect-ratio:auto;display:flex;justify-content:space-between;gap:2px;padding:8px 6px 6px;border-radius:12px}
+.court>svg{display:none}.court .tok{position:static;transform:none;flex:1 1 0;width:auto;min-width:0}
+.tok{width:64px}.tok .n{font-size:11px;max-width:64px}.tok .m{display:flex;font-size:11px}
+.acts{margin-top:8px!important;padding:8px}
+.panel{padding:10px}.bench{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}.bench .bp{padding:4px;gap:4px;font-size:12px}.bench .bp b.sh{width:28px;height:28px}
+.log{max-height:220px}
+}
+@media(max-width:600px){
+.subpop,.ov.mini .mpop{position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:auto!important;max-height:70vh;overflow:auto;z-index:40;box-shadow:0 -4px 30px rgb(0 0 0/.35)}
+.subpop .spg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.subpop .spg button{min-height:46px}
+}
+
+@media(max-width:600px){
+.hg{grid-template-columns:1fr;grid-template-rows:none;min-height:0;gap:10px}.hg>*{min-height:0}
+#app>.mpr,.pfil .mpr,.mps{flex-wrap:wrap!important}#app>.mpr>.mps>label{flex:1 1 45%!important}.mps select,.pfil .mps select{width:100%!important;max-width:none!important}
+.pfil{margin-left:0;width:100%}
+.rost{grid-template-columns:1fr!important;grid-auto-flow:row!important;grid-template-rows:none!important}
+}
+/* móvil en horizontal: la app se usa en vertical */
+.rotw{display:none}
+@media(orientation:landscape) and (max-height:500px) and (pointer:coarse){.rotw{display:flex;position:fixed;inset:0;z-index:300;background:var(--deep);color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:12px;font:600 18px Inter,sans-serif;text-align:center;padding:20px}.rotw svg{width:56px;height:56px}}
 </style></head><body>
 <header class="top"><h1 id="home"><svg class="lg" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#10223a"/><g fill="none" stroke="#fff" stroke-width="3"><rect x="16" y="28" width="88" height="64" rx="3"/><path d="M60 28v64"/><circle cx="60" cy="60" r="10"/><path d="M104 42a18 18 0 0 0 0 36M16 42a18 18 0 0 1 0 36"/></g><path d="M28 80L46 52L64 74L82 58" fill="none" stroke="#ff7a1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#ff7a1a"><circle cx="28" cy="80" r="3.5"/><circle cx="46" cy="52" r="3.5"/><circle cx="64" cy="74" r="3.5"/></g><g transform="translate(90 58)"><circle r="11" fill="#ff7a1a"/><path d="M0-4.6l4.4 3.2-1.7 5.2h-5.4l-1.7-5.2z" fill="#10223a"/><g stroke="#10223a" stroke-width="1.5" stroke-linecap="round"><path d="M0-4.6V-10.6M4.4-1.4l5.8-1.9M2.7 3.8l3.6 5M-2.7 3.8l-3.6 5M-4.4-1.4l-5.8-1.9"/></g></g></svg><span class="tt">Futs<span>App</span></span><span class="tsw" title="Cambiar de equipo"><span id="tswt"></span><select id="tsws" aria-label="Equipo"></select></span></h1><button id="navback" type="button" title="Atrás" aria-label="Atrás" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><nav id="nav"></nav><button id="theme" type="button"></button></header>
-<main id="app"></main>
+<main id="app"></main><div class="rotw" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Gira el móvil: FutsApp se usa en vertical</div>
 <div id="toast" class="toast" hidden></div>
 <div id="ov" class="ov" hidden></div>
 <script>
@@ -707,6 +746,8 @@ function undo_(id){
 // caché de estadísticas por partido (se vacía al guardar cualquier cambio): la ficha y Temporada piden muchas veces las de un mismo partido
 let statsC=new WeakMap();
 // descargas: en el visor de Claude los archivos se ofrecen con la capacidad «downloads» (null si no está disponible)
+// App instalada en un móvil: fija en vertical (Android lo permite; en iPhone, si se gira, sale un aviso)
+try{if(Math.min(screen.width,screen.height)<600&&matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
 const DLP=(()=>{try{return window.claude&&window.claude.use?Promise.resolve(window.claude.use('downloads')).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}})();
 // Guarda un archivo: en el visor de Claude con su ventana de descarga; fuera de él, descarga normal del navegador. T: textos del aviso
 const fileSlug=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40);
