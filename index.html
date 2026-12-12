@@ -1497,11 +1497,20 @@ const PDFX=(()=>{
       obj(a+2,'<</Type/XObject/Subtype/Image/Width '+PW+'/Height '+PH+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+p.length+'>>stream\n',p)});
     const x=len,N=3+3*n;put('xref\n0 '+N+'\n0000000000 65535 f \n'+off.slice(1,N).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<</Size '+N+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');
     return new Blob(parts,{type:'application/pdf'})}
+  // El PDF sale siempre como en la tablet: mientras se genera se desactivan las reglas de pantalla estrecha (móvil)
+  let MQ=[];
+  function mqOff(){MQ=[];const walk=L=>{for(const r of L){if(r.media&&r.conditionText!==undefined&&/max-width/.test(r.media.mediaText)){MQ.push([r,r.media.mediaText]);r.media.mediaText='not all'}else if(r.cssRules&&!r.media)walk(r.cssRules)}};
+    for(const sh of document.styleSheets){try{walk(sh.cssRules)}catch(e){}}}
+  function mqOn(){MQ.forEach(([r,t])=>{try{r.media.mediaText=t}catch(e){}});MQ=[]}
   async function make(sub){
     // las letras tienen que estar cargadas antes de medir: si no, se mide con otra letra y los cortes no cuadran
     try{await Promise.all(['400','500','600','700'].map(w=>document.fonts.load(w+' 16px Inter')).concat(['600','700'].map(w=>document.fonts.load(w+' 16px "Barlow Condensed"'))));await document.fonts.ready}catch(e){}
-    const fcss=FONTCSS;const A=$('#app'),sy=scrollY;document.body.classList.add('pdfm');document.documentElement.dataset.theme='light';
+    const fcss=FONTCSS;const A=$('#app'),sy=scrollY;mqOff();
+    // los capítulos plegados se despliegan mientras se mide y se copia (si no, sus bloques no tienen medidas y se repiten en todas las páginas)
+    const HB=[...A.querySelectorAll('.chb[hidden]')];HB.forEach(e=>e.hidden=false);document.body.classList.add('pdfm');document.documentElement.dataset.theme='light';
     let res;try{
+      // en el móvil la página es estrecha: se maqueta a lo ancho de la tablet antes de medir
+      if(A.getBoundingClientRect().width<1200)A.style.setProperty('width','1300px','important');
       await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
       W=Math.max(1300,...[...A.querySelectorAll('table,.scroll>*')].map(t=>Math.ceil(t.getBoundingClientRect().right-A.getBoundingClientRect().left)));K=CW/W;HC=Math.floor(CH/K);
       if(W>1300){A.style.setProperty('width',W+'px','important');await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)))}
@@ -1511,7 +1520,7 @@ const PDFX=(()=>{
       // medidas tomadas una sola vez: los cortes y el reparto de bloques por página usan exactamente las mismas
       const T0=C.getBoundingClientRect().top,RC=new Map();C.querySelectorAll('*').forEach(e=>{const r=e.getBoundingClientRect();RC.set(e,{top:r.top-T0,bottom:r.bottom-T0,width:r.width,height:r.height})});
       ({P}=cuts(A,HC,M,RC,C.scrollHeight));
-      A.style.removeProperty('width');document.body.classList.remove('pdfm');applyTheme();scrollTo(0,sy);
+      A.style.removeProperty('width');document.body.classList.remove('pdfm');mqOn();HB.forEach(e=>e.hidden=true);applyTheme();scrollTo(0,sy);
       const d=new Date(),p2=n=>String(n).padStart(2,'0'),fecha=p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear();
       // cada página lleva solo sus bloques (las filas de otras páginas se quitan): así nada asoma partido aunque el dibujo mida algo distinto
       const prune=(m,c,y0,y1)=>{const mk=[...m.children],ck=[...c.children];
@@ -1537,7 +1546,7 @@ const PDFX=(()=>{
         const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.86));out.push(new Uint8Array(await bl.arrayBuffer()))}
       }finally{X.remove()}
       res=pdf(out)}
-    finally{A.style.removeProperty('width');document.body.classList.remove('pdfm');applyTheme();scrollTo(0,sy)}
+    finally{A.style.removeProperty('width');document.body.classList.remove('pdfm');mqOn();HB.forEach(e=>e.hidden=true);applyTheme();scrollTo(0,sy)}
     return res}
   return {make}})();
 function dlPdf(m,hp){
