@@ -77,6 +77,9 @@ h3{font-size:22px;margin:22px 0 8px;scroll-margin-top:60px}
 .card2.dz{border:1px solid color-mix(in srgb,var(--red) 35%,transparent)}
 .dzr{align-items:center}.dzr+.dzr{margin-top:10px}.dzr .muted{flex:1 1 240px}.h2 .n b.u.pos,.h2 .n b.r.pos{color:var(--ok)}.h2 .n b.u.neg,.h2 .n b.r.neg{color:var(--red)}.h2 .n b.u.zero,.h2 .n b.r.zero{color:var(--mut)}.cu{color:var(--blue);font-weight:600}
 table.std td.oth{color:var(--mut)}.cr{color:var(--or);font-weight:600}tr.cmpr td:not(.pos):not(.neg){color:var(--mut)}tr.cmpr td{font-size:.88em}table.ptot{width:auto}table.ptot td.nm,table.ptot th:first-child{text-align:left;min-width:150px}table.ptot.gtb thead tr:last-child th{white-space:nowrap}.ptab tfoot tr.cmpr td,.ctxt tr.tot.cmpr td,.pctx tr.tot.cmpr td{border-top:0;font-weight:600}table.pctx td.nm{white-space:nowrap}table.pctx tr.tot td{font-weight:700;border-top:2px solid #c9d2de}table.std.n1.pctx th:first-child{width:230px}tr.cmpr td.nm,tr.cmpr td:first-child{color:inherit}h4.cmph{margin:10px 0 4px;font-size:14px}.pcw select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;padding:0;border:0;font-size:16px;color:var(--ink);background:var(--bg);font-weight:400}.pct{padding:4px 18px 4px 0;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:6px 6px,6px 6px;background-position:right 6px center,right 0 center;background-repeat:no-repeat}.pcw:focus-within .pct{outline:2px solid var(--or);border-radius:6px}table.jtab{width:auto;min-width:560px}table.jtab th,table.jtab td{text-align:right;padding:6px 12px}table.jtab td.nm,table.jtab th:first-child{text-align:left}
+/* aviso de falta recibida: botón de tarjetas con el icono centrado. En el móvil (clase tx2, la pone toast si así el aviso queda más bajo): texto arriba y botones debajo, a la derecha */
+@media(max-width:600px){.toast.tx2{flex-wrap:wrap;row-gap:8px}.toast.tx2>span{flex:1 0 100%}.toast.tx2>span+button{margin-left:auto}}
+#toast #tEx.ib{display:inline-flex;align-items:center;justify-content:center;padding:0;min-width:48px}#toast #tEx.ib svg{display:block}
 /* Desconvocados: tabla corta, al ancho de su contenido */
 table.dst{width:auto;min-width:0}table.dst td.ps,table.dst th:nth-child(3){text-align:left;padding-left:16px}table.dst td:nth-child(n+4),table.dst th:nth-child(n+4){padding-left:20px}.pchart .bs,.lg.bs{fill:light-dark(#9fbde0,#8ea6c4);background:light-dark(#9fbde0,#8ea6c4)}
 .pchart text.V{fill:var(--ok);font-weight:700}.pchart text.D{fill:var(--red);font-weight:700}
@@ -302,6 +305,8 @@ table.rot{table-layout:fixed}table.rotc{font-size:12.5px}table.rotc td,table.rot
 .toast.near{position:absolute;bottom:auto;width:max-content;transform:none;box-sizing:border-box;padding:4px 4px 4px 14px;border-radius:10px;white-space:nowrap}
 .toast.near button{height:100%;min-height:0;padding:0 12px;font-size:inherit;border-radius:7px}
 .toast span{min-width:0}
+/* aviso de 5.ª falta en rojo, legible sobre el fondo del aviso en los dos temas */
+.toast .tw{color:light-dark(#ff8a8a,#c81e1e);font-weight:700;white-space:nowrap}
 .toast button{background:transparent;color:inherit;border-color:currentColor}
 .ov{position:fixed;inset:0;background:rgb(5 15 30/.55);display:grid;place-items:center;z-index:8;padding:16px}
 .dlg{background:var(--bg);border-radius:16px;padding:18px;width:min(520px,100%);display:grid;gap:12px}
@@ -791,6 +796,8 @@ function label(e,m){
   if(e.s){const st=staffOf(m)[e.s]||{name:'Cuerpo técnico',role:''};return (ACT[e.t]?ACT[e.t].l:e.t)+' · '+short(st.name)+(st.role?' ('+st.role+')':'')+(e.f?' (acumula)':'')}
   const base=e.ogr?'PP rival':e.og?'PP':TSH[e.t]||(ACT[e.t]?ACT[e.t].l:TEAMEV[e.t]),who=e.og||e.p;
   let s=who&&!(e.t==='gol_rival'&&!e.og)?base+' · '+short(pl(who,m).name):base;
+  // faltas de un jugador: «Falta de» (cometida) y «Falta a» (recibida)
+  if(e.p&&(e.t==='falta_c'||e.t==='falta_r'))s=(e.t==='falta_c'?'Falta de ':'Falta a ')+short(pl(e.p,m).name);
   if(e.t==='gol'&&e.a)s+=' ('+short(pl(e.a,m).name)+')';
   if(e.num)s+=' · dorsal '+e.num;
   if(e.rs)s+=' · '+e.rs;
@@ -867,13 +874,17 @@ function placeToast(t){
   const r=f.getBoundingClientRect();t.classList.add('near');t.style.height=r.height+'px';t.style.fontSize=getComputedStyle(f).fontSize;
   t.style.left=(r.right+scrollX+8)+'px';t.style.top=(r.top+scrollY)+'px'}
 function toast(msg,undo,ex){
-  const t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(ex?'<button id="tEx">'+esc(ex.l)+'</button>':'')+(undo?'<button id="tUndo" class="ub" aria-label="Deshacer" title="Deshacer">'+UNDO+'<span>Deshacer</span></button>':'');t.hidden=false;
-  placeToast(t);
+  const t=$('#toast');t.innerHTML='<span>'+esc(msg).replace(/· 5\.ª falta/,'<b class="tw">$&</b>')+'</span>'+(ex?'<button id="tEx"'+(ex.h?' class="ib" aria-label="'+esc(ex.l)+'" title="'+esc(ex.l)+'">'+ex.h:'>'+esc(ex.l))+'</button>':'')+(undo?'<button id="tUndo" class="ub" aria-label="Deshacer" title="Deshacer">'+UNDO+'<span>Deshacer</span></button>':'');t.hidden=false;
+  // en el móvil, el texto va encima de los botones solo si así el aviso queda más bajo
+  t.classList.remove('tx2');placeToast(t);
+  if((ex||undo)&&matchMedia('(max-width:600px)').matches){const h1=t.offsetHeight;t.classList.add('tx2');placeToast(t);if(t.offsetHeight>=h1){t.classList.remove('tx2');placeToast(t)}}
   clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},3000);
   const x=$('#tEx');if(x)x.onclick=()=>{t.hidden=true;ex.f()};
   const b=$('#tUndo');if(b)b.onclick=()=>{undo_();t.hidden=true};
 }
 // Editar una acción ya anotada: cambiar el tipo (dentro de su grupo), el jugador o el asistente
+// Icono de tarjeta al rival en el aviso de falta recibida: una roja y, delante, una amarilla
+const CARDS2='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="11" y="6" width="10" height="14" rx="1.8" transform="rotate(10 16 13)" fill="var(--red)" stroke="light-dark(#9e1f1f,#000)" stroke-width=".8"/><rect x="3" y="4" width="10" height="14" rx="1.8" transform="rotate(-12 8 11)" fill="var(--yel)" stroke="light-dark(#b58f00,#000)" stroke-width=".8"/></svg>';
 const UNDO='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v5h5"/><path d="M3.5 9A9 9 0 1 1 5 17"/></svg>';
 const PEN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',BIN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 // Registro del partido terminado en edición: lápiz y papelera en cada acción (los cambios de jugadores no se tocan: afectan a los minutos) y «Añadir aquí» entre dos acciones
@@ -996,9 +1007,9 @@ function act(t,x){
   const onC=m.court.includes(p),e=addEv(m,t,p,x&&x.f?{f:1}:{});let msg=label(e,m);
   if(card&&expelled(m,p)){if(m.court.includes(p)){m.court[m.court.indexOf(p)]=null;e.cc=1;penAdd(m,'us',e.id);msg+=' · expulsado'}else msg+=' · expulsado (banquillo)'}
   if(e.f&&!onC){}
-  else if(t==='falta_c'||e.f){const f=fouls(m,m.period,'falta_c');if(f===5)msg+=' · 5.ª falta';else if(f>5)msg+=' · 10 m rival'}
-  if(t==='falta_r'){const f=rfouls(m,m.period);if(f===5)msg+=' · 5.ª falta rival';else if(f>5)msg+=' · 10 m a favor'}
-  sel=null;pend=null;save();render();toast(msg,true,t==='falta_r'?{l:'Tarjeta al rival',f:()=>rivalCard(null,e.id)}:null);
+  else if(t==='falta_c'||e.f){const f=fouls(m,m.period,'falta_c');if(f===5)msg+=' · 5.ª falta';else if(f>5)msg+=' · 10 m'}
+  if(t==='falta_r'){const f=rfouls(m,m.period);if(f===5)msg+=' · 5.ª falta';else if(f>5)msg+=' · 10 m'}
+  sel=null;pend=null;save();render();toast(msg,true,t==='falta_r'?{l:'Tarjeta al rival',h:CARDS2,f:()=>rivalCard(null,e.id)}:null);
   const nx=()=>{if(t==='gol'&&e.z!=='pen'&&e.z!=='10m'&&feat(m).as)askAssist(e)};
   if(OUR_SH.includes(t))askZone(e,false,nx);else if(RIV_SH.includes(t))askZone(e,true,()=>{});else nx();
 }
@@ -1015,8 +1026,8 @@ function rivalCard(t,fr){const m=S.live;if(!m)return;
           if(two||t==='roja_rival')pop('<div class="sph">Expulsión</div><p class="pt">'+(two?who+' ve su segunda amarilla y queda expulsado.':'Jugador del rival expulsado'+(n?' (dorsal <b>'+n+'</b>)':'')+'.')+' ¿Estaba en pista? ¿Iniciamos los 2:00 de inferioridad del rival?</p><div class="spg"><button class="tx primary" id="pY">Sí, iniciar 2:00</button><button class="tx" id="pN">No</button></div>',o2=>{o2.querySelector('#pY').onclick=()=>{penAdd(m,'them',ev.id);save();closeOv();render();toast('Rival con uno menos')};o2.querySelector('#pN').onclick=closeOv},anc())};
         if(fr){o.querySelector('#cA').onclick=()=>go(0,'ama_rival');o.querySelector('#cR').onclick=()=>go(0,'roja_rival')}else{o.querySelector('#cf1').onclick=()=>go(1,t);o.querySelector('#cf0').onclick=()=>go(0,t)}},anc())}
 function teamEv(t,x){const m=S.live;const e=addEv(m,t,null,x||{});save();render();if(t==='gol_rival')askZone(e,true,()=>{});
-  if(t==='falta_eq'){const f=fouls(m,m.period,'falta_c');toast(label(e,m)+(f===5?' · 5.ª falta':f>5?' · 10 m rival':''),true);return}
-  toast(t==='gol_rival'?'Gol rival':label(e,m)+(rfouls(m,m.period)===5?' · 5.ª falta rival':rfouls(m,m.period)>5?' · 10 m a favor':''),true,t==='gol_rival'?{l:'PP',f:()=>askPP(e)}:null)}
+  if(t==='falta_eq'){const f=fouls(m,m.period,'falta_c');toast(label(e,m)+(f===5?' · 5.ª falta':f>5?' · 10 m':''),true);return}
+  toast(t==='gol_rival'?'Gol rival':label(e,m)+(rfouls(m,m.period)===5?' · 5.ª falta':rfouls(m,m.period)>5?' · 10 m':''),true,t==='gol_rival'?{l:'PP',f:()=>askPP(e)}:null)}
 function askPP(e){const m=S.live;if(!m||!m.ev.includes(e))return;const opts=e.court.filter(Boolean);
   pop('<div class="sph">Gol en propia puerta (PP): ¿quién lo marcó?</div><div class="spg">'+opts.map(id=>shBtn('data-og="'+esc(id)+'"',id,m)).join('')+'</div>',
     o=>{o.querySelectorAll('[data-og]').forEach(b=>b.onclick=()=>{e.og=b.dataset.og;delete e.z;const z=document.querySelector('.zones');if(z)z.remove();save();closeOv();render();toast(label(e,m))})},document.querySelector('[data-act="gk_gol"]'))}
@@ -1494,7 +1505,7 @@ addEventListener('resize',fitLog);
 function renderView(){
   $('#nav').innerHTML=[['inicio','Inicio'],['plantilla','Plantilla'],['partido','Partido'],['resumen','Estadísticas'],['historial','Temporada'],['ajustes','Ajustes']].map(v=>'<button data-v="'+v[0]+'" class="'+(S.view===v[0]?'on':'')+'" aria-label="'+v[1]+'" title="'+v[1]+'">'+HI[v[0]]+'</button>').join('');
   
-  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(S.view!==b.dataset.v)$('#toast').hidden=true;S.view=b.dataset.v;confirmDel=null;qAll=false;save();render()});
+  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(S.view!==b.dataset.v)$('#toast').hidden=true;S.view=b.dataset.v;/* con un partido en juego, Estadísticas abre ese partido */if(S.view==='resumen'&&S.live)S.sum=S.live.id;confirmDel=null;qAll=false;save();render()});
   const a=$('#app');a.classList.remove('ro','plt');
   if(S.view==='inicio')return vHome(a);
   if(S.view==='jugador')return vPlayer(a);
@@ -1824,14 +1835,20 @@ function advExtra(P,list,per,basic,season,noMin){
   if(season)P.filter(x=>poss[x.id]&&x.info.pos==='Portero').forEach(x=>{(ROW[x.id]=ROW[x.id]||{}).r={x,mn:x.min/60000,id:ideal[x.id]||0,ps:poss[x.id],g:true}});
   const JG=P.filter(x=>x.min>0).sort(byNum);
   const dash='<td>–</td>';
+  // Por 40 min: acciones del jugador por cada 40 minutos en pista, con los minutos de los partidos en los que se anota ese dato.
+  // Solo los datos que se anotan (según el nivel); en Temporada y la ficha, «–» con menos de 20 minutos (con tan pocos, la cifra engaña)
+  const P40=[['Goles',[['G','Goles'],['A','Asist.']]],['Tiros',[['sh','Tiros'],['tp','T. puerta']]],['Balón',[['recu','Recup.'],['perd','Pérd.']]],['Faltas',[['falta_c','Com.'],['falta_r','Rec.']]]]
+    .map(([g,L])=>[g,L.filter(([k])=>!FAMC[k]||VA[FAMC[k]])]).filter(([,L])=>L.length);
+  const p40=(x,k)=>{const mn=(FAMC[k]&&x.mf?x.mf[FAMC[k]]:x.min)/60000;if(!mn||(season&&x.min/60000<20))return dash;const v=+val(x,k)||0;return '<td>'+(v?d1(v/mn*40):'·')+'</td>'};
+  const p40H=P40.map(([,L])=>L.map(([k,l],i)=>'<th'+(i?'':' class="gs"')+(HLMAX.includes(k)?' data-hl="max"':HLNEG.includes(k)?' data-hl="max" data-neg':'')+'>'+l+'</th>').join('')).join('');
   const tdv=(v,c)=>v===null||v===undefined?dash:'<td class="'+(c?cls(v):'')+'">'+(c?sg(v):d1(v))+'</td>';
-  const gH='<tr class="gh"><th colspan="2"></th>'+(noMin?'':'<th colspan="4">Minutos</th>')+'<th colspan="4">Con él / sin él (por 40 min)</th></tr>';
-  const hH='<tr><th>Nº</th><th>Jugador</th>'+(noMin?'':'<th class="gs" data-hl="max" data-nogk>Min</th><th data-hl="max" data-nogk>% del tiempo</th><th>Reparto igual</th><th data-hl="max" data-nogk>Dif.</th>')+'<th class="gs" data-hl="max">GF con él</th><th data-hl="max" data-neg>GC con él</th><th data-hl="max">Dif. con él</th><th>Dif. sin él</th></tr>';
+  const gH='<tr class="gh"><th colspan="2"></th>'+(noMin?'':'<th colspan="4">Minutos</th>')+'<th colspan="4">Con él / sin él (por 40 min)</th>'+P40.map(([g,L])=>'<th colspan="'+L.length+'">'+g+' (por 40 min)</th>').join('')+'</tr>';
+  const hH='<tr><th>Nº</th><th>Jugador</th>'+(noMin?'':'<th class="gs" data-hl="max" data-nogk>Min</th><th data-hl="max" data-nogk>% del tiempo</th><th>Reparto igual</th><th data-hl="max" data-nogk>Dif.</th>')+'<th class="gs" data-hl="max">GF con él</th><th data-hl="max" data-neg>GC con él</th><th data-hl="max">Dif. con él</th><th>Dif. sin él</th>'+p40H+'</tr>';
   const grpT='<div class="scroll stk"><table data-fix="2" class="advt hlt gtb"><thead>'+gH+hH+'</thead><tbody>'+JG.map(x=>{const R=ROW[x.id]||{},o=R.o,r=R.r,mn=x.min/60000;
     const rd=r?r.mn-r.id:null;
     return '<tr'+(x.info.pos==='Portero'?' data-gk':'')+'><td>'+esc(x.info.num)+'</td><td class="nm"><button class="lnk" data-pl="'+esc(x.id)+'">'+esc(x.info.name)+'</button>'+gkMark(x)+'</td>'+
       (noMin?'':'<td class="gs">'+ms(mn)+'</td><td>'+(r?Math.round(100*r.mn/r.ps)+'%':dash.slice(4,-5))+'</td><td>'+(r?ms(r.id):'–')+'</td><td class="'+(rd===null?'':rd>0.5?'pos':rd<-0.5?'neg':'')+'">'+(rd===null?'–':(rd>=0?'+':'−')+ms(Math.abs(rd)))+'</td>')+
-      (o?'<td class="gs">'+d1(o.a)+'</td>'+tdv(o.b)+tdv(o.dOn,1)+tdv(o.dOff,1):'<td class="gs">–</td>'+dash+dash+dash)+'</tr>'}).join('')+'</tbody></table></div>';
+      (o?'<td class="gs">'+d1(o.a)+'</td>'+tdv(o.b)+tdv(o.dOn,1)+tdv(o.dOff,1):'<td class="gs">–</td>'+dash+dash+dash)+P40.map(([,L])=>L.map(([k],i)=>p40(x,k).replace('<td>',i?'<td>':'<td class="gs">')).join('')).join('')+'</tr>'}).join('')+'</tbody></table></div>';
   ADVX={tram,tiros};return grpT;
 }
 // Capítulo Minutos, apartado Reparto: minutos de cada jugador frente a un reparto igualado de las plazas de campo
