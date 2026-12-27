@@ -2,6 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FutsApp</title>
+<meta name="claude:search" content="App de estadísticas de fútbol sala para entrenadores. Se anotan en directo goles, tiros, faltas, tarjetas, cambios y minutos de cada jugador, y se consultan las estadísticas del partido, de la temporada y de cada jugador, con mapas de tiros y PDF. Pista azul con camisetas y botones grandes, para tablet y móvil, en castellano y catalán. Futsal stats tracker, acta o libreta del entrenador.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjI4IiBmaWxsPSIjMTAyMjNhIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjMiPjxyZWN0IHg9IjE2IiB5PSIyOCIgd2lkdGg9Ijg4IiBoZWlnaHQ9IjY0IiByeD0iMyIvPjxwYXRoIGQ9Ik02MCAyOHY2NCIvPjxjaXJjbGUgY3g9IjYwIiBjeT0iNjAiIHI9IjEwIi8+PHBhdGggZD0iTTEwNCA0MmExOCAxOCAwIDAgMCAwIDM2TTE2IDQyYTE4IDE4IDAgMCAxIDAgMzYiLz48L2c+PHBhdGggZD0iTTI4IDgwTDQ2IDUyTDY0IDc0TDgyIDU4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZjdhMWEiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZyBmaWxsPSIjZmY3YTFhIj48Y2lyY2xlIGN4PSIyOCIgY3k9IjgwIiByPSIzLjUiLz48Y2lyY2xlIGN4PSI0NiIgY3k9IjUyIiByPSIzLjUiLz48Y2lyY2xlIGN4PSI2NCIgY3k9Ijc0IiByPSIzLjUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTAgNTgpIj48Y2lyY2xlIHI9IjExIiBmaWxsPSIjZmY3YTFhIi8+PHBhdGggZD0iTTAtNC42bDQuNCAzLjItMS43IDUuMmgtNS40bC0xLjctNS4yeiIgZmlsbD0iIzEwMjIzYSIvPjxnIHN0cm9rZT0iIzEwMjIzYSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTAtNC42Vi0xMC42TTQuNC0xLjRsNS44LTEuOU0yLjcgMy44bDMuNiA1TS0yLjcgMy44bC0zLjYgNU0tNC40LTEuNGwtNS44LTEuOSIvPjwvZz48L2c+PC9zdmc+">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#174f8d">
@@ -617,7 +618,7 @@ table.std th{min-width:46px}
 .court .zones{bottom:auto;aspect-ratio:2/1;border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgb(0 0 0/.35);z-index:8}
 .zb{font-size:26px}
 .zs{min-width:70px;min-height:36px;font-size:14px;padding:0 8px;top:8px}
-.court .tok{position:relative;left:auto!important;top:auto!important;transform:none;flex:1 1 0;width:auto;min-width:0}
+.court .tok{position:relative;left:auto!important;top:auto!important;transform:none;flex:1 1 0;width:auto;min-width:0;touch-action:manipulation}
 .court .tok .card{right:auto;left:calc(50% + 5px);width:11px;height:15px}
 .tok{width:64px}.tok .n{font-size:11px;max-width:64px}.tok .m{display:flex;font-size:11px}
 .acts{margin-top:8px!important;padding:8px}
@@ -983,7 +984,7 @@ function delDone(m,id){const e=m.ev.find(x=>x.id===id);if(!e)return;const lv=m==
 // Quién estaba en pista en un momento de un partido: la foto de pista que guarda la siguiente acción de esa parte (o la anterior, con su cambio aplicado)
 function courtAt(m,per,el){const E=m.ev.filter(e=>e.per===per&&e.court),nx=E.filter(e=>e.el>el).sort((a,b)=>a.el-b.el)[0];if(nx)return nx.court.slice();
   const pv=E.filter(e=>e.el<=el).sort((a,b)=>b.el-a.el)[0];if(!pv)return (m.ev.find(e=>e.per>per&&e.court)||{court:m.court}).court.slice();
-  const c=pv.court.slice();if(pv.t==='cambio'&&pv.slot!=null)c[pv.slot]=pv.in;else if(pv.cc&&(pv.t==='ama'||pv.t==='roja')&&c.includes(pv.p))c[c.indexOf(pv.p)]=null;return c}
+  const c=pv.court.slice();if(pv.t==='cambio'&&pv.slot!=null){c[pv.slot]=pv.in;if(pv.g0){c[0]=pv.in;c[pv.slot]=null}}else if(pv.cc&&(pv.t==='ama'||pv.t==='roja')&&c.includes(pv.p))c[c.indexOf(pv.p)]=null;return c}
 // Añadir una acción en un partido terminado: momento → acción → quién → (zona, asistencia o dorsal) y se coloca en su sitio del registro
 function insEv(m,per,el,between){const F=feat(m),L=m.len*60000,st={per,el,t:null,p:null};
   const ACTS=['Ataque','Recup./Pérdidas','Disciplina','Portero'].map(g=>{const ks=Object.keys(ACT).filter(k=>ACT[k].g===g&&actOn(F,k)).sort((a,b)=>(a==='falta_r'?-1:0)-(b==='falta_r'?-1:0));return ks.length?'<div class="gl">'+g+'</div><div class="grp">'+ks.map(k=>'<button class="ab '+k+'" data-ia="'+k+'" title="'+esc(ACT[k].l)+'">'+(ICON[k]||esc(ACT[k].l))+'</button>').join('')+'</div>':''}).join('');
@@ -1169,9 +1170,13 @@ function subPop(m){
 document.addEventListener('click',e=>{if(S.view!=='partido'||!(pend||selS)||e.target.closest('button,input,select,#ov,#toast,.zones'))return;pend=null;selS=null;render()});
 document.addEventListener('click',e=>{if(!(sel||selH!=null)||S.view!=='partido'||!document.querySelector('.subpop'))return;
   if(e.target.closest('.subpop,.tok,button,input,select,#ov,#toast'))return;sel=null;selH=null;render()});
+const mobW=()=>matchMedia('(max-width:600px)').matches;
 function swap(slot,inn){
   const m=S.live;if(expelled(m,inn))return;const out=m.court[slot];
-  m.st=m.st||{};m.bt=m.bt||{};const e=addEv(m,'cambio',out,{in:inn,slot,stOut:out?m.st[out]||0:0,btIn:m.bt[inn]||0});e.cc=1;m.court[slot]=inn;m.st[inn]=0;if(out)m.bt[out]=0;sel=null;selH=null;pend=null;save();render();toast(label(e,m),true);
+  m.st=m.st||{};m.bt=m.bt||{};const e=addEv(m,'cambio',out,{in:inn,slot,stOut:out?m.st[out]||0:0,btIn:m.bt[inn]||0});e.cc=1;m.court[slot]=inn;
+  // móvil: si la portería está vacía (portero expulsado) y entra un portero por otro jugador, ocupa la portería y el hueco pasa al sitio del que sale
+  if(slot!==0&&!m.court[0]&&isGK(inn,m)&&mobW()){m.court[0]=inn;m.court[slot]=null;e.g0=1}
+  m.st[inn]=0;if(out)m.bt[out]=0;sel=null;selH=null;pend=null;save();render();toast(label(e,m),true);
 }
 function undo_(id){
   const m=S.live;if(!m||!m.ev.length)return;const i=id?m.ev.findIndex(e=>e.id===id):m.ev.length-1;if(i<0)return;const e=m.ev[i];
@@ -1707,7 +1712,8 @@ function vLive(a,m,ro){boardM=m;const ed=ro&&edM===m.id;if(!ro||!ed)a.classList.
     a.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delDone(m,b.dataset.del));
     $('#edAdd').onclick=()=>{const l=m.ev[m.ev.length-1];if(m===S.live)insEv(m,m.period,m.el);else insEv(m,l?l.per:1,l?l.el:0)};
     a.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>{const [pr,el,txt]=JSON.parse(b.dataset.ins);insEv(m,pr,el,txt)});return}
-  a.querySelectorAll('.tok').forEach(b=>{b.addEventListener('pointerdown',ev=>{
+  // arrastrar para intercambiar posiciones: solo donde se ve la pista; en el móvil los cinco van en fila y no tiene sentido
+  a.querySelectorAll('.tok').forEach(b=>{b.addEventListener('pointerdown',ev=>{if(mobW())return;
     const i=+b.dataset.slot;if(!m.court[i]||ev.button>0)return;const sx=ev.clientX,sy=ev.clientY;let drag=false,over=null;
     try{b.setPointerCapture(ev.pointerId)}catch(e){}
     const mv=e=>{const dx=e.clientX-sx,dy=e.clientY-sy;
@@ -1881,7 +1887,7 @@ function advBlock(P,list,per,basic,season){return '<div class="row" style="align
 // Minutos en portería: las acciones se recorren en orden de reloj (si se corrige el tiempo hacia atrás, una acción puede anotarse con un minuto anterior a la previa)
 function gkTime(m,per){const L=m.len*60000,R={},add=(id,d)=>{if(id&&d>0)R[id]=(R[id]||0)+d};
   [1,2].filter(h=>(!per||h===per)&&h<=(m.period||1)).forEach(h=>{const E=m.ev.filter(e=>e.per===h&&e.court).map((e,i)=>[e,i]).sort((a,b)=>a[0].el-b[0].el||a[1]-b[1]).map(x=>x[0]);const end=Math.min(L,h===(m.period||1)?m.el:L);let t=0,g=null;
-    E.forEach(e=>{add(e.court[0],e.el-t);t=e.el;g=e.t==='cambio'&&e.slot===0?e.in:e.court[0]});
+    E.forEach(e=>{add(e.court[0],e.el-t);t=e.el;g=e.t==='cambio'&&(e.slot===0||e.g0)?e.in:e.court[0]});
     if(h===(m.period||1))g=m.court[0];add(g,end-t)});
   return R}
 // Porteros: tabla propia con los mismos modos que Jugadores (Totales / Cada cuántos minutos / % del equipo)
