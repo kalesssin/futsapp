@@ -1,6 +1,6 @@
 # FutsApp
 
-Estadísticas de fútbol sala en directo, para tablet en horizontal.
+Estadísticas de fútbol sala en directo.
 
 Esta carpeta es la versión instalable de FutsApp: se publica con GitHub Pages y se instala en Android desde Chrome. Una vez instalada, funciona sin conexión.
 
